@@ -1,0 +1,20 @@
+.mo-live[data-stage=cab] .mo-caption {display:none}
+.vm-cab .pf-head {border-left-color:#ff839e}
+#ui .vm-cab button[data-cab=go] {color:var(--glass);background:#ffafbe;font-size:20px;min-width:125px}
+#ui .vm-cab button[data-cab=go]::before {color:inherit}
+#ui .vm-cab[data-stage=stop] button[data-cab=go] {background:var(--pt-gold)}
+#ui .vm-cab[data-stage=stop] button[data-cab=go]:disabled {background:#ffedce}
+.vm-cab .pf-pedals {min-width:max-content}
+.vm-glimpse {position:absolute;top:124px;left:5px;margin:0;background:#fff7e7;padding:6px 6px 17px;
+  box-shadow:1px 6px 10px #14262b44;transform:rotate(-4deg);width:min(16vw,165px)}
+.vm-glimpse img {width:100%;display:block;aspect-ratio:1.6}
+@media(max-width:690px) {
+  .vm-cab .pf-call {top:124px;width:min(96%,330px)}
+  .vm-glimpse {top:216px;width:110px}
+}
+@media(max-height:480px) {
+  .vm-cab .pf-turn {left:52%}
+  .vm-cab .pf-call {top:59px}
+  .vm-glimpse {top:64px;width:113px;left:5px}
+  #ui.fingers .vm-cab .pf-pedals {bottom:7px}
+}

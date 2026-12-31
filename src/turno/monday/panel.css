@@ -1,0 +1,226 @@
+#ui.mo-on .hud > .notice,#ui.mo-lock :is(.thumbs,.corner,.dash,.bar .view,.stick),
+#ui.mo-on .hud .pill {display:none!important}
+#ui.mo-home .stick.on {display:grid!important}
+#ui.mo-on .bar {z-index:4}
+#ui.mo-on .bar .pauseb {background:#092724ed;box-shadow:0 2px 6px #071c1a33;backdrop-filter:none}
+#ui.mo-on .bar .pauseb:active {background:#ffc647;color:#092d2b}
+.mo-live {
+  position:absolute;inset:0;pointer-events:none;
+  --edge:clamp(12px,1.7vw,24px);
+  --face:820 20px/1.1 var(--type);
+  --mo-deep:#092d2b;--mo-glass:#092724f2;--mo-stock:#faf3df;--mo-amber:#ffc647;
+  --mo-shadow:0 2px 0 #0b211f36,0 3px 9px #08151221;
+  /* Individual interactions also use these inks in their own meters. */
+  --ink:var(--mo-glass);--paper:var(--mo-stock);--sun:var(--mo-amber);--blue:#124faf;--mint:#9fefce;
+  color:var(--mo-stock);font:510 16px/1.26 var(--type);letter-spacing:-.012em
+}
+
+/* A print caption. A short credit shares the name line. A long one
+   wraps as a unit, so a spoken line always starts on its own baseline. */
+.mo-caption {
+  position:absolute;top:calc(var(--t) + var(--edge));left:calc(var(--l) + var(--edge));
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 11px;
+  width:fit-content;max-width:min(366px,100% - 90px - var(--l) - var(--r));padding:12px 16px 13px;
+  box-shadow:var(--mo-shadow);overflow-wrap:anywhere
+}
+#ui .mo-live>.mo-caption {
+  border:0;border-radius:4px;background:var(--mo-stock);color:#153334
+}
+#ui .mo-live>.mo-caption strong {
+  font:var(--face);color:var(--mo-deep);letter-spacing:-.035em;font-variant-numeric:tabular-nums
+}
+.mo-caption>span {
+  color:#9c351e;font-size:14px;line-height:1.15;font-weight:710;letter-spacing:-.015em
+}
+#ui .mo-caption p {
+  flex-basis:100%;margin:1px 0 0;font-size:16px;font-weight:510;
+  line-height:1.29;text-wrap:pretty
+}
+.mo-bottom {
+  position:absolute;left:calc(var(--l) + 9px);right:calc(var(--r) + 9px);bottom:calc(var(--b) + var(--edge));
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px
+}
+.mo-hint,.mo-feedback,.mo-gauge {
+  display:flex;gap:10px;align-items:center;justify-content:center;
+  background:var(--mo-glass);color:#fffaf1;padding:8px 13px;border-radius:4px;
+  font-size:15px;font-weight:590;line-height:1.24;
+  text-align:center;max-width:min(475px,95%);text-wrap:balance
+}
+#ui .mo-feedback {color:#b4f4d8;margin:0;font-variant-numeric:tabular-nums}
+.mo-hint:empty,#ui .mo-feedback:empty,.mo-buttons:empty,.mo-choices:empty {display:none}
+.mo-buttons,.mo-choices {
+  display:flex;align-items:stretch;justify-content:center;gap:6px;max-width:100%;min-width:0
+}
+#ui .mo-live :is(button,a) {
+  display:flex;gap:8px;align-items:center;justify-content:center;min-width:44px;min-height:48px;
+  background:var(--mo-glass);color:#fffaf1;box-shadow:var(--mo-shadow);border-radius:5px;
+  padding:9px 15px;text-align:center;text-decoration:none;pointer-events:auto;touch-action:manipulation;
+  font:700 16px/1.14 var(--type);letter-spacing:-.021em
+}
+#ui .mo-live .mo-button>span {overflow-wrap:break-word;text-wrap:balance}
+#ui .mo-live .mo-go {
+  background:var(--mo-amber);color:var(--mo-deep);min-height:50px;font-size:17px;font-weight:810
+}
+#ui .mo-live button:disabled {cursor:default}
+#ui .mo-live .mo-buttons button:not(.mo-go):disabled {opacity:.69}
+#ui .mo-live .mo-go:disabled {background:#f0e3c3;color:#605447;box-shadow:0 1px 4px #08151238}
+#ui .mo-live .mo-button:is([data-mo=left],[data-mo=right],[data-mo=up],[data-mo=down])>span {
+  font-family:Arial,sans-serif;font-size:max(1em,22px);line-height:1
+}
+#ui .mo-live kbd {
+  flex:none;min-width:22px;padding:4px 5px;font:760 13px/1 var(--type);
+  border:1px solid #fff6e572;border-radius:3px;
+  color:inherit;background:transparent;letter-spacing:0
+}
+#ui .mo-live :is(.mo-go,[aria-pressed=false]) kbd {border-color:#092d2b66}
+#ui.fingers .mo-live kbd {display:none}
+
+/* A single row of related choices reads like the contact sheet below
+   a photograph. The underline marks the selection even without colour. */
+.mo-choices.mo-select {gap:3px}
+#ui .mo-live .mo-select button {
+  background:var(--mo-stock);color:var(--mo-deep);border-radius:3px
+}
+#ui .mo-live .mo-select button.mo-button[aria-pressed=true] {
+  background:var(--mo-deep);color:#fffaf1;box-shadow:inset 0 -4px var(--mo-amber),var(--mo-shadow)
+}
+#ui .mo-live :is(button,a):focus-visible {
+  outline:3px solid #fffdf4;outline-offset:1px;
+  box-shadow:0 0 0 6px var(--mo-deep);z-index:2
+}
+@media(hover:hover) {
+  #ui .mo-live :is(button:enabled,a):hover {outline:2px solid currentColor;outline-offset:-4px}
+}
+#ui .mo-live :is(button:enabled,a):active {box-shadow:inset 0 0 0 3px currentColor}
+.mo-gauge {min-width:212px;font-size:14px;font-variant-numeric:tabular-nums}
+.mo-rail {position:relative;width:98px;height:6px;border-radius:1px;background:#fff4}
+.mo-rail::before {content:"";position:absolute;inset:0 auto 0 0;width:var(--meter,0%);background:var(--sun)}
+.mo-rail::after {content:"";position:absolute;left:80%;top:-3px;bottom:-3px;border-left:2px solid #fffaf1}
+.mo-clear {color:var(--mint)}
+.mo-clear .mo-rail {--sun:var(--mint)}
+.mo-aim {position:absolute;width:72vmin;height:72vmin;top:50%;left:50%;transform:translate(-50%,-50%)}
+.mo-aim::before,.mo-aim::after {
+  content:"";position:absolute;width:19px;height:19px;border:3px solid #fff8df;
+  filter:drop-shadow(0 1px 2px #0007)
+}
+.mo-aim::before {top:0;left:0;border-width:3px 0 0 3px}
+.mo-aim::after {bottom:0;right:0;border-width:0 3px 3px 0}
+.mo-easel {position:absolute;inset:0;background:#061a184a;display:grid;place-items:center}
+.mo-card {
+  margin:0;transform:rotate(-1.5deg);border:9px solid #fffdf0;border-bottom-width:20px;
+  box-shadow:0 5px 16px #17251c73
+}
+.mo-card img {display:block;width:min(68vmin,390px);height:min(68vmin,390px);object-fit:cover}
+.mo-follow {
+  position:absolute;transform:translate(-50%,-100%);display:grid;justify-items:center;gap:4px;
+  font:790 16px/1 var(--type);color:var(--mo-deep);letter-spacing:-.03em;
+  font-variant-numeric:tabular-nums;filter:drop-shadow(0 2px 3px #170a0742)
+}
+.mo-follow span {background:var(--mo-amber);padding:7px 10px;border-radius:4px;white-space:nowrap}
+.mo-follow i {width:18px;height:18px;border:solid var(--mo-amber);border-width:0 5px 5px 0;transform:rotate(45deg)}
+.mo-follow[data-side=left] i {transform:rotate(135deg)}
+.mo-follow[data-side=right] i {transform:rotate(-45deg)}
+#ui.mo-on.fingers:not(.mo-lock) .mo-bottom {bottom:calc(var(--b) + 113px)}
+#ui.mo-on:not(.mo-lock) .hud .corner {width:105px;bottom:calc(var(--b) + 13px)}
+#ui.mo-on:not(.mo-lock).fingers .hud .corner {display:none!important}
+.mo-live[data-stage=table] .mo-bottom {flex-direction:row;flex-wrap:wrap;gap:7px 13px}
+.mo-live[data-stage=table] .mo-gauge {order:2}
+.mo-live[data-stage=table] .mo-buttons {order:3}
+#ui .mo-live[data-stage=table] .mo-choices {max-width:44vw}
+#ui .mo-live[data-stage=table] .mo-choices button {font-size:15px}
+#ui .mo-live[data-stage=wall] .mo-choices button {flex-direction:column;font-size:15px;padding:7px 10px}
+.mo-choices img {max-width:76px;height:62px;object-fit:contain}
+#ui .mo-live .mo-pin {
+  position:absolute;width:48px;height:48px;transform:translate(-50%,-50%);border-radius:50%;
+  border:3px solid #fef7e1;background:#ffc0380c;box-shadow:0 0 0 3px #092724cf
+}
+#ui .mo-live .mo-pin:hover {background:#ffb52a55;box-shadow:0 0 0 4px var(--mo-deep)}
+
+/* Keep live prompts legible alongside the caption. The snag warning
+   and the four directional pads keep their scene-specific signals. */
+#ui .mo-live :is(.aw-message,.pie-meter) {border-radius:4px;box-shadow:var(--mo-shadow)}
+#ui .mo-live :is(.aw-message:not(.aw-snag),.pie-meter) {background:var(--mo-glass)}
+#ui .mo-live .aw-message strong {font:var(--face);letter-spacing:-.025em}
+#ui .mo-live .aw-message span {font-size:14px}
+#ui .mo-live .pie-meter {font-size:16px}
+#ui .mo-live .pie-meter strong {font-size:18px;letter-spacing:-.025em}
+#ui .mo-live[data-stage=family-timer] .mo-bottom .mo-feedback {
+  font-family:var(--type);font-weight:840;font-style:normal
+}
+
+/* The reflector can be dragged anywhere on the exposure. On tablets
+   the instruction and meter share a line, followed by the two tool rows. */
+@media(max-width:1100px) {
+  .mo-live[data-stage=table] .mo-bottom {gap:6px 10px}
+  #ui .mo-live[data-stage=table] .mo-choices {max-width:100%;order:3}
+  #ui .mo-live[data-stage=table] .mo-choices button {padding-inline:10px}
+  .mo-live[data-stage=table] .mo-gauge {min-width:185px;padding:7px 10px}
+  .mo-live[data-stage=table] .mo-rail {width:74px}
+}
+@media(max-width:820px), (max-height:540px) {
+  .mo-live {--face:800 18px/1.09 var(--type)}
+  .mo-caption {gap:4px 9px;padding:10px 12px}
+  .mo-caption>span {font-size:13px}
+  #ui .mo-caption p {font-size:15px;line-height:1.22}
+  .mo-bottom {gap:6px}
+  .mo-buttons,.mo-choices {gap:5px}
+  #ui .mo-live :is(button,a) {padding:8px 11px;min-height:44px;font-size:15px;gap:6px}
+  #ui .mo-live .mo-go {font-size:16px;min-height:46px}
+  #ui .mo-live kbd {font-size:12px;padding:3px 4px;min-width:20px}
+}
+@media(max-width:650px) {
+  .mo-live[data-stage=wall] .mo-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mo-live[data-stage=wall] .mo-choices:has(>:only-child) {display:flex}
+  .mo-choices img {width:55px;height:38px}
+  #ui .mo-live .mo-buttons .mo-button {padding-inline:9px}
+}
+/* A narrow screen must still show both the tile and its signature. */
+@media(orientation:portrait) and (max-width:930px) {
+  .mo-live[data-stage=table] .mo-bottom {
+    display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);
+    gap:5px;align-items:stretch;max-width:450px;margin-inline:auto
+  }
+  .mo-live[data-stage=table] :is(.mo-buttons,.mo-choices) {grid-column:1/-1;justify-self:center}
+  #ui .mo-live[data-stage=table] .mo-choices {order:2}
+  #ui .mo-live[data-stage=table] .mo-feedback {font-size:14px;padding:6px;max-width:none}
+  .mo-live[data-stage=table] .mo-gauge {flex-direction:column-reverse;min-width:0;gap:5px;padding:5px;max-width:none}
+  .mo-live[data-stage=table] .mo-rail {width:80%}
+  .mo-live[data-stage=table] .mo-feedback:empty~.mo-gauge {grid-column:1/-1;flex-direction:row}
+  .mo-live[data-stage=table] .mo-feedback:empty~.mo-gauge .mo-rail {width:42%}
+}
+@media(max-height:540px) and (orientation:landscape) {
+  .mo-live {--edge:8px;--face:810 17px/1.08 var(--type)}
+  .mo-caption {max-width:32%;padding:8px 10px}
+  .mo-bottom {gap:5px}
+  .mo-hint,.mo-feedback {padding:6px 10px}
+  .mo-gauge {min-width:150px}
+  #ui .mo-live .mo-go {min-height:44px}
+  #ui .mo-live[data-stage=table] .mo-bottom {display:flex;flex-direction:row;justify-content:space-between;flex-wrap:nowrap}
+  #ui .mo-live[data-stage=table] .mo-choices {flex-direction:column;position:absolute;right:1%;bottom:51px}
+  #ui .mo-live[data-stage=table] .mo-choices button {padding:6px;font-size:14px}
+  #ui .mo-live[data-stage=table] .mo-feedback {max-width:28vw;font-size:14px;padding:5px 8px}
+  .mo-live[data-stage=table] .mo-rail {width:50px}
+  #ui .mo-live[data-stage=table] .mo-gauge {min-width:0;padding:7px 9px}
+  #ui .mo-live[data-stage=wall] .mo-choices button {flex-direction:row;font-size:14px;padding-inline:7px}
+  #ui .mo-live .mo-bottom .mo-select .mo-button {min-height:44px}
+  .mo-choices img {display:none}
+  .mo-aim {display:none}
+  .mo-card img {height:58vmin;width:58vmin}
+  #ui.mo-on.fingers:not(.mo-lock) .mo-bottom {bottom:calc(var(--b) + 85px)}
+}
+@media(orientation:landscape) and (max-width:740px) {
+  #ui .mo-live[data-stage=table] .mo-feedback {position:absolute;left:0;bottom:51px}
+}
+@media(max-width:375px), (max-height:675px) and (orientation:portrait), (max-height:480px) {
+  .mo-live {--edge:8px;--face:820 17px/1.08 var(--type)}
+  #ui .mo-live .mo-caption {gap:3px 8px;padding:8px 10px}
+  #ui .mo-live .mo-caption>span {font-size:13px;margin:0}
+  #ui .mo-live .mo-caption p {font-size:14px;line-height:1.2;margin:1px 0 0}
+  #ui .mo-live:not([data-stage=family-timer]) .mo-bottom :is(.mo-hint,.mo-feedback) {
+    padding:6px 9px;font-size:14px;line-height:1.16
+  }
+  #ui .mo-live .mo-bottom :is(.mo-buttons,.mo-choices) :is(.mo-button,a):not(:where([data-mo=left],[data-mo=right],[data-mo=up],[data-mo=down])) {
+    font-size:14px;padding-inline:7px;gap:4px;min-height:44px
+  }
+  #ui .mo-live .mo-bottom .mo-buttons .mo-go {font-size:15px}
+}

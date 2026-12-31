@@ -1,0 +1,85 @@
+/* Keep the player's controls and the real pause/settings panel. The route has
+   its own compass and order ticket in place of the normal location badge. */
+#ui.pan-active .pause .menu > :not(.first,.pan-menu,h2,.where),
+#ui.pan-active .hud > :is(.badge,.corner,.dock,.objective,.ms),
+#ui.pan-active .hud .bar > :not(.pauseb) { display:none!important }
+.pan-hud { position:absolute; inset:0; pointer-events:none; font-variant-numeric:tabular-nums }
+.pan-hud,.pan-card { --paper:#fff1d4; --berry:#982044; --brown:#472331; --teal:#12685f }
+
+#ui .pan-card {
+  pointer-events:auto; color:var(--brown); background:var(--paper); font:inherit;
+  width:min(396px,100% - 32px - var(--l) - var(--r)); max-height:calc(100% - 24px - var(--t) - var(--b));
+  border:none; padding:0 clamp(16px,4vw,26px) 18px; border-radius:18px; text-align:center;
+  box-shadow:0 16px 70px #1b0a2466; touch-action:pan-y; overscroll-behavior:contain
+}
+.pan-card::backdrop { background:#190e20a8 }
+.pan-card header { color:var(--berry); font-weight:700; font-size:15px; letter-spacing:.14em; padding-top:22px }
+.pan-card:before { content:""; position:absolute; inset:0 0 auto; height:9px;
+  background:repeating-linear-gradient(90deg,var(--berry) 0 18px,#ffb478 18px 36px) }
+.pan-art { display:flex; justify-content:center; align-items:center; margin:8px 0 10px }
+.pan-art svg { width:23%; transform:rotate(-12deg); filter:drop-shadow(0 4px 0 #a8492926) }
+.pan-art svg:last-child { transform:rotate(12deg) }
+.pan-art svg:nth-child(2) { width:30%; margin:0 -6px; transform:none; z-index:1 }
+#ui .pan-card h2 { font-size:clamp(28px,7.9vw,38px); font-weight:700; line-height:1.02; text-wrap:balance }
+#ui .pan-card p { margin:12px 0; font-size:19px; line-height:1.25; text-wrap:pretty }
+.pan-stat:not(:empty) { color:var(--teal); padding:11px 0; margin-bottom:14px; border-block:2px dashed #c9886c80; font-weight:600 }
+.pan-stat b { font-size:30px }
+.pan-card footer { display:grid; gap:5px }
+#ui .pan-card button { min-height:44px; padding:7px 12px; border-radius:10px; font-size:19px; font-weight:600; touch-action:pan-y }
+#ui .pan-card button:first-child { color:white; background:var(--berry); font-size:22px; min-height:50px }
+#ui .pan-card button + button:not(:last-child) { color:white; background:var(--teal) }
+#ui .pan-card button:focus-visible,#ui .pan-order button:focus-visible { outline:3px solid #00756a; outline-offset:2px }
+#ui .pan-card button:hover,#ui .pan-order button:enabled:hover { filter:brightness(1.12) }
+@media (max-height:490px) {
+  .pan-art { display:none }
+  .pan-card header { padding:14px 0 5px }
+  #ui .pan-card h2 { font-size:27px }
+  #ui .pan-card p { font-size:17px; margin:6px 0 }
+  .pan-stat:not(:empty) { font-size:16px; padding:5px 0; margin-bottom:8px }
+  .pan-card footer { grid-template-columns:repeat(2,1fr) }
+  .pan-card footer :nth-child(3) { grid-column:span 2 }
+}
+
+.pan-ticket,.pan-order,.pan-say { position:absolute; border-radius:15px; box-shadow:0 5px 22px #31162d38 }
+.pan-ticket { top:var(--top); left:var(--left); display:flex; align-items:stretch;
+  color:var(--brown); background:var(--paper); width:min(335px,100% - var(--left) - var(--right) - 56px); overflow:hidden }
+.pan-compass,.pan-totals,.pan-address { display:flex; flex-direction:column; justify-content:center }
+.pan-compass,.pan-totals { align-items:center; flex:none; min-width:64px; padding:6px; color:var(--paper) }
+.pan-compass { background:var(--teal); gap:1px; font-size:17px }
+.pan-compass svg { width:37px; color:#ffdc86 }
+.pan-address { padding:8px 10px; flex:1; min-width:0; line-height:1.08; border-left:5px solid var(--stall) }
+.pan-address small { color:var(--berry); font-size:14px; font-weight:600; text-transform:uppercase; letter-spacing:.08em }
+.pan-address strong { font-size:22px; margin:2px 0 }
+.pan-totals { background:var(--brown); min-width:73px; font-size:17px }
+.pan-totals b { font-size:26px; color:#ffdb86 }
+.pan-totals b.pan-low { color:#ff98a4 }
+.pan-pin { position:absolute; transform:translate(-50%,-100%); width:36px; height:36px; background:var(--stall);
+  display:grid; place-items:center; border-radius:50%; border:3px solid var(--paper); box-shadow:0 1px 6px #0008;
+  color:white; font-size:22px; font-weight:700; text-shadow:0 1px 3px #421820 }
+.pan-pin:after { content:""; position:absolute; top:100%; border:8px solid transparent; border-top:11px solid var(--paper) }
+.pan-order,.pan-say { bottom:var(--bottom); left:50%; transform:translateX(-50%); text-align:center; background:var(--brown); color:var(--paper) }
+.pan-say { width:max-content; max-width:90%; font-size:19px; padding:10px 16px }
+.pan-say:empty { display:none }
+.pan-order { padding:12px; width:min(395px,100% - var(--left) - var(--right)) }
+.pan-order strong { display:block; font-size:20px; margin-bottom:10px; text-wrap:balance }
+.pan-order > div { display:grid; grid-template-columns:repeat(3,1fr); gap:8px }
+#ui .pan-order button { background:var(--paper); color:var(--brown); padding:6px 3px 8px; position:relative;
+  font-weight:600; font-size:18px; border-radius:10px; min-height:56px }
+.pan-order button:disabled { opacity:.5 }
+.pan-order svg { margin:auto; width:min(61%,65px) }
+#ui .pan-order kbd { position:absolute; left:5px; top:6px; background:var(--berry); padding:4px }
+#ui.fingers .pan-order kbd { display:none }
+.fingers :is(.pan-order,.pan-say) { bottom:calc(var(--b) + 120px) }
+@media (max-width:373px) {
+  .pan-compass,.pan-totals { min-width:51px; font-size:15px }
+  .pan-address { padding:6px }
+  .pan-address strong { font-size:18px }
+  .pan-totals b { font-size:22px }
+}
+@media (max-height:500px) and (orientation:landscape) {
+  .fingers :is(.pan-order,.pan-say) { bottom:var(--bottom); width: min(340px,100% - 265px - var(--left) - var(--right)); left:46% }
+  .pan-order { padding:8px }
+  .pan-order strong { font-size:17px; margin-bottom:6px }
+  .pan-order svg { width:39px }
+  #ui .pan-order button { font-size:16px; padding:2px }
+}

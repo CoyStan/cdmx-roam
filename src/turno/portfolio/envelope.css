@@ -1,0 +1,41 @@
+.pf-envelope {
+  box-sizing:border-box;width:174px;aspect-ratio:174/64;pointer-events:none;
+  border-radius:16px;border:1px solid #fff1cf52;background:rgba(13,38,57,.96);
+  box-shadow:0 3px 12px #112b4138;overflow:hidden
+}
+#ui .pf-envelope > svg {display:block;width:100%;height:100%}
+.pf-envelope .pf-sleeve {transform:translate(41px,6px) scale(1.13)}
+.pf-envelope .pf-film {transform:translate(43px,11px);opacity:0}
+.pf-envelope[data-collected] .pf-sleeve {transform:translate(7px,9px)}
+.pf-envelope[data-collected] .pf-film {transform:translate(80px,11px);opacity:1}
+@media (prefers-reduced-motion:no-preference) {
+  .pf-envelope .pf-sleeve {transition:transform .32s ease-out}
+  .pf-envelope .pf-film {transition:transform .45s ease-out,opacity .13s ease-out}
+}
+
+.pf-loupe {width:min(100%,340px);text-align:center}
+.pf-loupe .pf-envelope {max-width:302px;margin:auto}
+/* The film starts at (80,11). Keep the crop centred on the glass as it
+   moves along the four-degree slope of the two exposures. */
+.pf-loupe .pf-glass {transform:translate(106px,31px)}
+.pf-loupe .pf-crop {transform:scale(1.31) translate(-26px,-20px)}
+.pf-loupe[data-detail=mirror] .pf-glass {transform:translate(146px,33.5px)}
+.pf-loupe[data-detail=mirror] .pf-crop {transform:scale(1.95) translate(-66px,-22.5px)}
+@media (prefers-reduced-motion:no-preference) {
+  .pf-loupe .pf-glass,.pf-loupe .pf-crop {transition:transform .28s ease-in-out}
+}
+.pf-details {display:flex;justify-content:center;gap:5px}
+#ui .pf-loupe .pf-detail {
+  min-height:44px;min-width:44px;padding:6px 12px;cursor:pointer;touch-action:manipulation;
+  background:#ffffff13;border:1px solid #fff1cf60;border-radius:12px;color:#fff1cf;
+  font:600 17px/1.1 "Barlow Condensed",sans-serif;pointer-events:auto
+}
+#ui .pf-loupe .pf-detail[aria-pressed=true] {background:#ffe0a0;color:#14283a;border-color:#ffe0a0}
+#ui .pf-loupe .pf-detail:focus-visible {outline:3px solid #87f3c6;outline-offset:2px}
+.pf-memory {font-size:17px;line-height:1.17;margin-top:7px;text-wrap:balance}
+.pf-memory strong {color:#87f3c6;margin-right:.37em}
+@media(max-height:470px) {
+  .pf-loupe .pf-envelope {max-width:238px}
+  #ui .pf-loupe .pf-detail {padding-inline:7px;font-size:16px;flex:1}
+  .pf-memory {font-size:16px}
+}

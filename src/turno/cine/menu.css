@@ -1,0 +1,52 @@
+/* Two punched seats on yellow stock. Keep the ticket flat on tiny screens. */
+#ui .panel.portfolio:has(.fc-ticket) {width:min(680px,100%);border-radius:2px}
+.fc-ticket {
+  --film-ink:#182f34;--film-red:#a92a20;
+  position:relative;display:grid;grid-template-columns:19% minmax(0,1fr);
+  width:min(680px,100%);margin:auto;background:#ffe8b0;color:var(--film-ink);
+  border-block:6px solid var(--film-ink);text-align:left;
+  font:530 clamp(16px,1.9vw,20px)/1.33 var(--type);box-shadow:0 8px 25px #0419173d
+}
+.fc-stub {
+  background:#ffbf43;display:grid;justify-items:center;align-content:center;
+  border-right:3px dashed var(--film-ink);padding:12px 0;position:relative
+}
+.fc-stub::before,.fc-stub::after {
+  content:"";position:absolute;left:0;top:30%;height:18px;width:9px;
+  border-radius:0 30px 30px 0;background:var(--film-red)
+}
+.fc-stub::after {top:70%}
+.fc-stub b,.fc-ink small {font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:.055em}
+.fc-stub strong {font-size:clamp(27px,6.5vw,63px);letter-spacing:-.07em;line-height:1.1;color:var(--film-red);font-weight:900}
+.fc-stub b:nth-child(3) {margin-top:20px}
+.fc-ink {min-width:0;padding:clamp(20px,3.5vw,38px);position:relative}
+.fc-ink small {display:block;padding-right:24px}
+.fc-ink h2 {font:940 clamp(29px,5.5vw,56px)/.96 var(--type);letter-spacing:-.055em;color:var(--film-red);margin:18px 0 12px}
+.fc-ink p {margin:0;text-wrap:pretty}
+.fc-ink cite {display:block;text-align:right;font:italic 700 25px/1.1 Georgia,serif;margin:0 7px 8px}
+.fc-ink address {font:720 16px/1.12 var(--type);padding:10px 0 13px;border-top:2px solid currentColor}
+.fc-orders {display:flex;flex-wrap:wrap;gap:8px}
+#ui .portfolio .fc-order {
+  display:flex;align-items:center;justify-content:center;cursor:pointer;min-height:46px;
+  padding:8px 14px;color:var(--film-ink);touch-action:pan-y;text-decoration:none;
+  border-radius:2px;border:1.5px solid var(--film-ink);font:740 16px/1.15 var(--type)
+}
+#ui .portfolio .fc-order.first {background:var(--film-ink);color:#fff1c5}
+#ui .portfolio .fc-order:hover {background:var(--film-red);border-color:var(--film-red);color:white}
+#ui .portfolio .fc-close {position:absolute;right:1px;top:0;min-width:44px;min-height:44px;color:var(--film-ink);font-size:27px}
+.fc-ink .mo-progress {text-transform:none;color:var(--film-red);letter-spacing:0;margin-top:10px}
+.fc-ink .mo-progress:empty {display:none}
+@media(max-width:560px) {
+  .fc-stub b {font-size:11px;letter-spacing:0;writing-mode:vertical-lr;transform:rotate(180deg);margin-bottom:6px}
+  .fc-ink {padding:17px 14px}
+  .fc-ink small {font-size:12px;letter-spacing:.015em}
+  #ui .portfolio .fc-order {flex:1 1 100%;padding-inline:7px;font-size:15px}
+  .fc-ink address {font-size:14px}
+}
+@media(max-height:470px) {
+  .fc-ink {padding:10px 18px}
+  .fc-ink p {font-size:15px}
+  .fc-ink h2 {margin:6px 0}
+  .fc-ink address {padding-block:6px}
+  .fc-ink cite {margin:0 3px 4px;font-size:19px}
+}

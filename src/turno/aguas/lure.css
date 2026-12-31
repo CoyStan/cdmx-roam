@@ -1,0 +1,14 @@
+/* A small stack of clothbound books. The scooter's E stays at the foot
+   of the dock when Memo calls from up the pavement. */
+#ui .pill.memo-call {
+  order:-1; min-height:46px; padding:8px 15px; gap:9px; color:#fff7de;
+  background:#133b55; border:1.5px solid #ffce68; box-shadow:0 2px 7px #071a2866;
+  touch-action:manipulation
+}
+#ui .pill.memo-call .ek {background:#ffce68;color:#172f44}
+#ui .pill.memo-call::before {
+  content:""; width:19px; height:4px; flex:none; background:#ffce68; border-radius:1px;
+  box-shadow:2px -5px #ff8465,-2px 5px #63dcb8; transform:rotate(-7deg)
+}
+#ui .pill.memo-call:active {background:#225a72}
+#ui .pill.memo-call:focus-visible {outline:3px solid #fff;outline-offset:2px}

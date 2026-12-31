@@ -1,0 +1,10 @@
+export type Spots = { p: Int16Array; h: Uint8Array };
+export type RawRoute = { seed: string; start: { x: number; z: number; h: number }; items: { x: number; z: number; h: number; k: number }[] };
+export type RouteItem = { index: number; x: number; z: number; facing: number; kind: number };
+export type Route = { seed: string; start: { x: number; z: number; heading: number }; items: RouteItem[] };
+export function mexicoDate(ms?: number): string;
+export function validDay(day: unknown): day is string;
+export function random(text: string): (n: number) => number;
+export function buildRoute(spots: Spots, seed: string): RawRoute;
+export function routeInMetres(route: RawRoute): Route;
+export function validRoute(route: unknown): route is RawRoute;

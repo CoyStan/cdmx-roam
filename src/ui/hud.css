@@ -1,0 +1,579 @@
+/* Leave the horizon free. The two top corners are anchored inside the
+   safe area and the dock owns all transient copy. */
+.hud:not(.on) { visibility:hidden }
+.hud {
+  --top:calc(var(--gap) + var(--t)); --bottom:calc(var(--gap) + var(--b));
+  --left:calc(var(--gap) + var(--l)); --right:calc(var(--gap) + var(--r));
+  --roam-deep:#092d2b; --roam-glass:#092724ed; --roam-paper:#fff8e8; --roam-amber:#ffc647;
+  --roam-shadow:0 2px 0 #09201c38,0 3px 8px #04181325
+}
+.badge,.objective {
+  position:absolute; top:var(--top); left:var(--left); display:flex; align-items:stretch;
+  max-width:min(42vw,420px); overflow-wrap:anywhere
+}
+/* Street and colonia on the enamel face. The dark lower strip is kept
+   separate so the changing compass never moves the street name. */
+.badge:not(.pt-routing) {
+  border:2px solid var(--roam-deep); border-radius:4px; color:var(--roam-deep); background:var(--roam-paper);
+  box-shadow:0 0 0 1px #fff8e8ba,var(--roam-shadow);
+  font:620 15px/1.15 var(--type); letter-spacing:-.015em
+}
+.badge .txt { min-width:0; width:100%; display:flex; flex-direction:column }
+.badge .row {
+  display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+  padding:7px 12px 8px; text-wrap:pretty
+}
+.badge .row span { order:-1 }
+.badge .row span:empty,.badge b:empty,.discovered:empty { display:none }
+.badge b { font-weight:620; color:#34534a }
+.badge .row span,.badge b:has(+span:empty) {
+  font-weight:850; font-size:23px; line-height:1.03; letter-spacing:-.035em; color:var(--roam-deep)
+}
+.badge .city {
+  order:1; display:flex; align-items:baseline; gap:4px; padding:5px 10px 3px 25px;
+  background:var(--roam-deep); color:var(--roam-paper); font:590 13px/1.12 var(--type); letter-spacing:0
+}
+.badge .mk {
+  position:absolute; left:10px; bottom:5px; width:9px; height:10px;
+  border-inline:3px solid var(--roam-amber)
+}
+/* The activity pack appends one live timer after the street. */
+.badge .txt>div:not(.row):not(:empty) {
+  --gold:#99351e; padding:0 12px 7px; font-weight:710; line-height:1.18
+}
+.discovered,.cdmx-heading { white-space:nowrap; font-variant-numeric:tabular-nums; letter-spacing:-.02em }
+.discovered { color:var(--roam-amber); font-weight:710 }
+.discovered:empty + .stamp-unit { display:none }
+.notice[data-kind=discovery]::before {
+  content:""; flex:none; width:.49em; height:.49em; background:currentColor; transform:rotate(45deg)
+}
+.cdmx-heading {
+  margin-left:auto; padding-left:7px; min-width:2.39em; text-align:center; font-weight:730; border-left:1px solid #fff8e861
+}
+
+.quick { display:flex; gap:8px }
+#ui .bar :is(.atlasb,.race-sound) { display:none }
+#ui .hud:has(.cdmx-radar[hidden]) .bar .atlasb { display:grid }
+#ui:where(:not(.turno-on)) :is(.bar,.tools) .rb {
+  border-radius:5px; background:var(--roam-glass); color:var(--roam-paper);
+  box-shadow:var(--roam-shadow); backdrop-filter:none; -webkit-backdrop-filter:none;
+  font:660 16px/1.1 var(--type); letter-spacing:-.015em
+}
+#ui:where(:not(.turno-on)) .hud .rb .key {
+  background:var(--roam-deep); color:var(--roam-paper); font:720 12px/1.05 var(--type);
+  padding:4px 6px; border-radius:3px
+}
+#ui:where(:not(.turno-on)) .hud .rb:focus-visible .key { opacity:1; transform:translate(-50%,6px) }
+@media(hover:hover) {
+  #ui:where(:not(.turno-on)) :is(.bar,.tools) .rb:hover { background:#15514a }
+}
+#ui:where(:not(.turno-on)) :is(.bar,.tools) .rb:is(:active,.down),#ui .hud .more[aria-expanded=true] {
+  background:var(--roam-amber); color:var(--roam-deep)
+}
+#ui:where(:not(.turno-on)) .hud .view[aria-pressed=true]:active { background:#15514a }
+#ui .dash .vname {
+  padding:5px 10px; border-radius:4px; background:var(--roam-glass); color:var(--roam-paper);
+  font:690 16px/1.1 var(--type); text-shadow:none; letter-spacing:-.02em
+}
+/* Keep the name with the extra vehicle controls. The opening chapter has
+   its own round gauge. Both scales run off the same normalized speed. */
+#ui .hud:not(.expanded) .vname,
+#ui:not(.turno-on) .gauge,
+#ui:is(.turno-on,.fingers) .road-dial { display:none }
+.speedo :is(.g1,.sweep) { stroke-dasharray:100 100; stroke-dashoffset:calc(100 - 100 * var(--pace,0)) }
+#ui:not(.turno-on) .speedo {
+  background:none; color:var(--roam-paper); box-shadow:none; border-radius:0;
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+  text-shadow:0 2px 3px #081411cf,0 0 9px #0712118a
+}
+#ui:not(.turno-on) .num {
+  display:flex; gap:.045em; justify-content:flex-end; align-items:baseline; white-space:nowrap;
+  inset:auto 2% 0 auto; font:italic 900 var(--digits,26px)/.9 Turno,"Barlow Condensed",sans-serif;
+  transform:skewX(-7deg); color:inherit; letter-spacing:-.012em;
+  -webkit-text-stroke:1.7px #09141478; paint-order:stroke fill
+}
+#ui:not(.turno-on) .num b { font:inherit; color:inherit; letter-spacing:inherit; font-variant-numeric:tabular-nums }
+#ui:not(.turno-on) .num b.three { font-size:.84em }
+/* Keep the unit and gear still as the car rolls through 10 km/h. */
+#ui:not(.turno-on,.fingers) .kmh.single::before { content:"0" / ""; opacity:.52 }
+#ui:not(.turno-on) .num small {
+  font:italic 700 var(--unit,15px)/1 Turno,"Barlow Condensed",sans-serif;
+  color:inherit; letter-spacing:-.02em; margin:0; -webkit-text-stroke:1px #091414a1
+}
+#ui:not(.turno-on,.fingers) .dash { align-items:flex-end }
+#ui:not(.turno-on,.fingers) .speedo {
+  --dial:clamp(172px,19vw,230px); --digits:calc(var(--dial) * .405); --unit:calc(var(--dial) * .128);
+  width:var(--dial); height:calc(var(--dial) * 118 / 210)
+}
+.road-dial {
+  position:absolute; inset:0 auto auto -3%; width:100%; height:100%; stroke:#ffc537; stroke-width:2.7;
+  fill:none; filter:drop-shadow(0 1px 1px #111810ec) drop-shadow(0 0 5px #05160eb0)
+}
+.road-dial .rail { stroke-width:3.6 }
+.road-dial .sweep { stroke:#ffdf68; stroke-width:5 }
+.road-dial .needle {
+  stroke:var(--roam-paper); stroke-width:5; transform-origin:104px 108px;
+  transform:rotate(calc(var(--pace,0) * 135deg))
+}
+#ui:not(.turno-on) .gear {
+  right:8%; bottom:32%; min-width:14%; padding:1px 5px 3px; transform:skewX(-16deg);
+  font:700 calc(var(--dial) * .1)/1 "Barlow Condensed",sans-serif;
+  color:var(--roam-deep); background:var(--roam-amber); border-radius:2px;
+  box-shadow:0 2px 4px #06141173; text-shadow:none
+}
+#ui .tools .radio {
+  display:flex; align-items:center; justify-content:center; gap:5px; width:84px; font-variant-numeric:tabular-nums
+}
+#ui .tools .radio.tuned:not(:active) { color:var(--roam-amber); box-shadow:inset 0 -3px currentColor,var(--roam-shadow) }
+.hud:not(.expanded) :is(.garageb,.siren),.hud.moving:not(.expanded) .horn { display:none!important }
+/* With the radar up the driver already has a compass. Keep the address
+   on the windscreen. More reveals the full stamp count. */
+#ui[data-mode=drive] .hud:not(.expanded):has(.cdmx-radar:not([hidden]))
+  .badge:not(.pt-routing) :is(.mk,.city) { display:none }
+/* A quick greeting is a driving control. Keep the target in place as
+   the car starts rolling and while the other thumb holds Gas. */
+#ui.fingers[data-mode=drive]:not(.turno-on,.moto-pads,.fv-on,.fr-on,.mo-on,.pf-riding,.br-on,.atajo-on)
+  .hud:not(:has(.ms:not([hidden]),.bici)) .tools .horn:not([hidden]) { display:grid!important }
+.dock {
+  position:absolute; bottom:var(--bottom); left:var(--left); right:var(--right);
+  margin:auto; width:max-content; max-width:min(540px,100% - 440px);
+  display:flex; flex-direction:column; align-items:center; gap:8px
+}
+.notice,#ui .pill {
+  display:flex; align-items:center; justify-content:center; gap:9px;
+  font:620 16px/1.22 var(--type); letter-spacing:-.012em; color:var(--roam-paper);
+  background:var(--roam-glass); border-radius:4px; box-shadow:var(--roam-shadow);
+  padding:10px 15px; text-align:center; text-wrap:balance;
+  overflow-wrap:anywhere; max-width:100%
+}
+.notice:empty,.objective:empty { display:none }
+.notice:is([data-kind=discovery],[data-kind=reward],[data-kind=radio]) { color:var(--roam-amber); font-weight:720 }
+.notice[data-kind=dialogue] { font-size:17px; font-weight:540; border-left:4px solid var(--roam-amber) }
+#ui .pill {
+  pointer-events:auto; min-height:48px; background:var(--roam-amber);
+  color:var(--roam-deep); font-weight:790; border-radius:5px
+}
+#ui .pill .ek {
+  font:780 14px/1 var(--type); min-width:24px; padding:5px; border-radius:3px;
+  background:var(--roam-deep); color:var(--roam-paper)
+}
+#ui .pill:enabled:active { box-shadow:inset 0 0 0 3px currentColor }
+#ui .pill:focus-visible { outline:3px solid var(--roam-paper); box-shadow:0 0 0 7px var(--roam-deep) }
+/* A stall reuses its action as a temporary reply. Let look and walk
+   gestures through the reply, and keep the guide out of the exchange. */
+#ui .pill[data-street]:disabled {
+  pointer-events:none; font-weight:590; background:var(--roam-paper); color:var(--roam-deep)
+}
+.dock:has(> [data-street]:not([hidden])) .notice[data-kind=hint] { display:none }
+#ui.atajo-offer .notice:is([data-kind=hint],[data-kind=pedals]),
+#ui.atajo-offer .hud:has(.ms:not([hidden])) .notice[data-kind=discovery] { display:none }
+.objective {
+  border-left:4px solid var(--roam-amber); padding:9px 13px; border-radius:4px;
+  font:670 17px/1.22 var(--type); color:var(--roam-paper); background:var(--roam-glass)
+}
+.hud:has(.ms:not([hidden]),.objective:not(:empty)) > .badge { display:none }
+.hud:has(.ms:not([hidden])) .notice[data-kind=hint] { display:none }
+/* Invitations leave the street playable. Keep View next to Pause and
+   reserve one more button when Atlas replaces the hidden radar.
+   The Fierro intro card opens before its run sets .fv-on. */
+.hud:has(.ms:not([hidden])) .bar > :is(.more,.quick),
+.hud:has(.ms:not([hidden],[data-state=offer]),.fv-card:not([hidden])) .bar > :not(.pauseb) { display:none!important }
+/* Stay in the 56px reserved for Pause. The course switch owns the space
+   to its left until the two cars reach the fork. */
+#ui.fingers[data-mode=drive] .hud:has(.ms[data-state=play][data-story=night]:not([hidden])) .bar > .view {
+  display:grid!important; position:absolute; right:0; top:calc(100% + 7px)
+}
+.ms[data-state=offer] { --ticket-end:110px }
+.hud:has(.cdmx-radar[hidden]) .ms[data-state=offer] { --ticket-end:165px }
+#ui .hud:has(.ms:not([hidden])) > .corner { top:var(--top); bottom:auto }
+#ui .hud .ms:not([hidden]) .ms-ticket {
+  transform:none; top:var(--top); left:calc(var(--left) + 150px);
+  max-width:min(540px,100% - var(--left) - var(--right) - 150px - var(--ticket-end,60px))
+}
+
+/* Keep the thumbs clear for simultaneous steering and braking. */
+.fingers { --gap:12px }
+.fingers .corner { top:var(--top); bottom:auto }
+#ui.fingers .corner:has(.cdmx-radar) { width:84px }
+#ui.fingers .cdmx-radar { width:84px; height:84px }
+.fingers :is(.badge,.objective) {
+  left:calc(var(--left) + 94px); max-width:min(290px,100% - var(--left) - var(--right) - 260px)
+}
+.fingers .badge .city { font-size:12px; padding:4px 8px 3px 22px }
+.fingers .badge .mk { left:8px; bottom:4px }
+.fingers .badge .row { padding:6px 9px; font-size:14px }
+.fingers .badge .row span,.fingers .badge b:has(+span:empty) { font-size:19px }
+.fingers .objective { padding:8px 10px; font-size:15px }
+.fingers .bar { gap:7px }
+.fingers .rb.time .tl,.fingers .vname,.fingers .pill .ek { display:none!important }
+#ui.fingers .rb.time { width:46px; padding:0; display:grid }
+.fingers .quick { position:absolute; right:0; top:calc(100% + 8px) }
+.fingers .dash { top:calc(var(--top) + 94px); bottom:auto; left:var(--left); right:auto }
+.fingers .speedo { width:var(--readout,84px); height:var(--digits,40px); display:grid; place-items:var(--alignment,center) }
+#ui.fingers:not(.turno-on) .speedo {
+  background:var(--plate,var(--roam-glass)); box-shadow:var(--edge-shadow,var(--roam-shadow)); border-radius:4px
+}
+#ui.fingers .gauge,.fingers .gear { display:none }
+#ui.fingers:not(.turno-on) .speedo.reverse .num small { display:none }
+#ui.fingers:not(.turno-on) .speedo.reverse .num::before {
+  content:"R"; color:var(--roam-amber); font-size:.65em; margin-right:.18em
+}
+.fingers .num { position:static; line-height:1 }
+.fingers .tools {
+  position:fixed; right:calc(var(--right) + var(--reserve,0px)); bottom:calc(var(--b) + 132px); margin:0; gap:7px
+}
+.fingers .thumbs { bottom:calc(var(--b) + 18px); right:var(--right) }
+#ui:where(:not(.turno-on,.moto-pads)) .thumbs .pad:is(.jump,.run) {
+  background:var(--roam-glass); color:var(--roam-paper); font-family:var(--type);
+  font-weight:690; letter-spacing:-.025em; box-shadow:var(--roam-shadow);
+  font-size:13px; gap:3px; border:1px solid #fff8e8aa
+}
+#ui:where(:not(.turno-on,.moto-pads)) .thumbs .pad:is(.down,.on) {
+  background:var(--roam-amber); color:var(--roam-deep); border-color:var(--roam-deep)
+}
+#ui:where(:not(.turno-on)) .thumbs .pad.run.on { box-shadow:0 0 0 2px var(--roam-paper),var(--roam-shadow) }
+#ui:where(:not(.turno-on)) .hud .ghost { background:#09272430; border-color:#fff8e877 }
+#ui:where(:not(.turno-on)) .ghost i { background:#fff8e87a }
+#ui:has(.stick.on) .ghost { display:none }
+.fingers .notice { font-size:16px; padding:9px 12px }
+.fingers .notice[data-kind=hint] { font-size:15px }
+/* The idle joystick is centred at x=70 with its upper rim 130px from the bottom.
+   Move only the first hint. Dialogue and queued notices keep the shared dock. */
+.fingers[data-mode=walk] .notice.stick-hint[data-kind=hint] {
+  position:fixed; left:var(--left); bottom:calc(var(--b) + 138px);
+  width:116px; max-width:none; padding:7px 9px; font-size:14px; font-weight:570
+}
+.fingers .dock { max-width:min(500px,100% - var(--l) - var(--r) - 490px) }
+#ui.fingers .hud .ms:not([hidden]) .ms-ticket {
+  left:calc(var(--left) + 96px); max-width:min(540px,100% - var(--left) - var(--right) - 96px - var(--ticket-end,56px))
+}
+@media (max-width:1000px) {
+  .quick { position:absolute; top:calc(100% + 8px); right:0 }
+}
+@media (orientation:portrait),(max-width:710px) {
+  .fingers .dock { bottom:calc(var(--b) + 144px); max-width:calc(100% - var(--left) - var(--right)) }
+  .fingers[data-mode=drive] .dock { bottom:calc(var(--b) + 190px) }
+  .quick { flex-direction:column; align-items:flex-end }
+  .fingers .bar { flex-direction:column-reverse }
+  .fingers :is(.badge,.objective) { max-width:min(305px,100% - var(--left) - var(--right) - 150px) }
+}
+/* A full passport (250 / 250) and a two-letter bearing fit alongside
+   the 84px radar and the 46px pause control on a 320px screen. */
+@media (max-width:370px) {
+  .fingers .badge .mk { display:none }
+  .fingers .badge .city { gap:3px; padding:5px 5px 4px }
+  .fingers .discovered { word-spacing:-.12em }
+  .fingers .cdmx-heading { min-width:2.18em; padding-left:4px }
+  .fingers .badge .row { padding:6px 8px }
+  .fingers .badge .row span,.fingers .badge b:has(+span:empty) { font-size:17px }
+  .fingers .notice[data-kind=hint] { font-size:14px; padding-inline:10px }
+  /* The 220px bank of pedals ends at x=88 on the smallest portrait.
+     Narrow only the idle steering hint. The live stick keeps full travel. */
+  .fingers[data-mode=drive] .ghost {
+    left:calc(var(--l) + 9px); width:clamp(56px,100vw - var(--l) - var(--r) - 250px,104px);
+    height:auto; aspect-ratio:1
+  }
+  .fingers[data-mode=drive] .ghost i { inset:26% }
+}
+@media (orientation:portrait) and (max-height:670px) {
+  /* With the map off, the expanded button stack runs alongside the
+     station name, right down to the driving controls on a short phone. */
+  .fingers .hud.expanded .dock {
+    right:calc(var(--right) + 54px); max-width:calc(100% - var(--left) - var(--right) - 54px)
+  }
+}
+/* Tablets have room to keep the radar next to the ticket. */
+@media (max-width:710px) and (orientation:portrait) {
+  #ui.fingers .hud .ms:not([hidden]) .ms-ticket { left:var(--left); max-width:calc(100% - var(--left) - var(--right) - 54px) }
+  #ui.fingers .hud:has(.ms:not([hidden])) .corner { top:calc(var(--top) + 155px) }
+  .fingers .hud:has(.ms:not([hidden])) .dash { top:calc(var(--top) + 250px) }
+}
+@media (max-width:710px) {
+  #ui:not(.fingers) .dock { max-width:calc(100% - var(--left) - var(--right)); bottom:calc(var(--bottom) + 151px) }
+  #ui:not(.fingers)[data-mode=drive] .dock { bottom:calc(var(--bottom) + 250px) }
+  #ui:not(.fingers) .bar { flex-direction:column-reverse }
+  #ui:not(.fingers) .badge { max-width:calc(100% - var(--left) - var(--right) - 70px) }
+}
+@media (max-height:500px) and (orientation:landscape) {
+  .fingers .tools { bottom:calc(var(--b) + 126px) }
+  .fingers[data-mode=drive] .dock:has(.notice[data-kind=radio]) { bottom:var(--bottom) }
+  .fingers .dock { left:calc(var(--left) + 132px); right:calc(var(--right) + 232px);
+    max-width:calc(100% - var(--left) - var(--right) - 364px) }
+  /* Center between the stick and the two walking pads (162px plus clearance). */
+  .fingers[data-mode=walk] .dock {
+    bottom:var(--bottom); right:calc(var(--right) + 174px); width:auto; max-width:none
+  }
+  .fingers .notice { font-size:16px }
+  .fingers .badge { max-width:min(250px,100% - var(--left) - var(--right) - 260px) }
+  .fingers .hud:has(.cdmx-radar[hidden]) .badge {
+    max-width:min(250px,100% - var(--left) - var(--right) - 308px)
+  }
+  .fingers .quick { flex-direction:row }
+  .fingers .bar { flex-direction:row }
+  .fingers .dash { top:calc(var(--top) + 90px) }
+}
+
+/* Car controls. Free driving keeps the analog stick. The race adds
+   independent steering buttons on the same baseline as the pedals. */
+#ui:is(.turno-on,.moto-pads) .pad:not(.jump,.run) svg { display:none }
+#ui.fingers[data-mode=drive]:not(.turno-on,.moto-pads) .hud {
+  --pedal:clamp(50px,16.2vw,80px); --pedal-floor:18px;
+  --car-floor:max(132px,calc(var(--pedal) * 1.43 + var(--pedal-floor) + 9px))
+}
+#ui.fingers[data-mode=drive]:not(.turno-on,.moto-pads) .thumbs {
+  align-items:center; gap:clamp(5px,1.9vw,14px); bottom:calc(var(--b) + var(--pedal-floor))
+}
+#ui.fingers[data-mode=drive]:not(.turno-on,.moto-pads) .thumbs .pad {
+  flex:none; width:var(--pedal); height:var(--pedal); border-radius:50%; gap:1px;
+  background:#171917b5; color:var(--roam-paper); border:2px solid #fff8e89c;
+  box-shadow:0 2px 7px #130f0b4a; font:600 clamp(12px,var(--pedal) * .225,17px)/1 "Barlow Condensed",sans-serif
+}
+#ui.fingers[data-mode=drive]:not(.turno-on,.moto-pads) .thumbs .pad svg {
+  width:calc(var(--pedal) * .42); height:calc(var(--pedal) * .42); stroke-width:2.7; pointer-events:none
+}
+#ui.fingers[data-mode=drive]:not(.turno-on,.moto-pads) .thumbs .pad.brake { margin-left:auto }
+#ui.fingers[data-mode=drive]:not(.turno-on,.moto-pads) .thumbs .pad.brake svg {
+  width:calc(var(--pedal) * .55)
+}
+#ui.fingers[data-mode=drive]:not(.turno-on,.moto-pads) .thumbs .pad.drift { order:1 }
+#ui.fingers[data-mode=drive]:not(.turno-on,.moto-pads) .thumbs .pad.gas {
+  order:2; height:calc(var(--pedal) * 1.43); border-radius:calc(var(--pedal) * .44);
+  font-size:calc(var(--pedal) * .28); gap:4px; border-color:var(--roam-amber)
+}
+#ui.fingers[data-mode=drive]:not(.turno-on,.moto-pads) .thumbs .pad.gas svg {
+  width:calc(var(--pedal) * .64); height:calc(var(--pedal) * .64)
+}
+#ui.fingers[data-mode=drive]:not(.turno-on,.moto-pads) .thumbs .pad.down {
+  background:var(--roam-amber); color:var(--roam-deep); border-color:var(--roam-amber)
+}
+#ui.fingers[data-mode=drive]:not(.turno-on,.moto-pads) .thumbs .pad.brake.down {
+  background:#a92e1e; color:white; border-color:#ffd6c2
+}
+/* Leave the compact instruments in place for jobs with their own overlays
+   and for the expanded garage. Reserve the full readout even at 0 km/h so
+   steering, speed changes and the horn never displace the radio target. */
+#ui.atajo-on.fingers .hud .dash,
+#ui.fingers[data-mode=drive]:not(.turno-on,.moto-pads,.fv-on,.fr-on,.mo-on,.pf-riding,.br-on)
+  .hud:not(.expanded,:has(.ms:not([hidden]),.bici)) .dash {
+  --readout:clamp(89px,28vw,130px); --reserve:calc(var(--readout) + 9px);
+  --digits:calc(var(--readout) * .48); --unit:calc(var(--readout) * .19);
+  --plate:transparent; --edge-shadow:none; --alignment:end;
+  top:auto; left:auto; right:var(--right); bottom:calc(var(--b) + var(--speed-floor,var(--car-floor)))
+}
+
+/* A race and its rolling result share the same controls. */
+#ui.atajo-on .hud > :is(.badge,.objective,.dock,.rescue,.ms,.ghost),
+#ui.atajo-on .hud :is(.tools,.vname,.ms-pins),
+#ui.atajo-on .bar > :is(.quick,.more,.atlasb) { display:none!important }
+#ui.atajo-on .bar { gap:7px }
+#ui.atajo-on .hud .bar :is(.view,.race-sound) { display:grid!important }
+#ui.atajo-on.fingers .bar .rb { border-radius:50% }
+#ui.atajo-on.fingers .hud {
+  --map:clamp(78px,23.6vw,114px); --speed-floor:calc(var(--pedal) * 1.43 + var(--pedal-floor) + 26px)
+}
+#ui.atajo-on.fingers .hud > .corner {
+  top:auto; bottom:calc(var(--b) + var(--speed-floor) - 24px); width:var(--map)
+}
+#ui.atajo-on.fingers .corner .cdmx-radar { width:var(--map); height:var(--map) }
+#ui.atajo-on.fingers .thumbs { left:var(--left) }
+#ui.atajo-on.fingers[data-mode=drive] .thumbs .pad:is(.turn-left,.turn-right) { display:grid; order:-1 }
+#ui.atajo-on.fingers .thumbs .pad:is(.turn-left,.turn-right) span {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)
+}
+#ui.atajo-on.fingers[data-mode=drive] .thumbs .pad:is(.turn-left,.turn-right) svg { stroke-width:6 }
+#ui.atajo-on.fingers .thumbs .pad.turn-right svg { transform:scaleX(-1) }
+#ui.atajo-on.fingers[data-mode=drive] .thumbs .pad:is(.turn-left,.turn-right).down {
+  background:#171917d9; color:var(--roam-amber); border-color:currentColor
+}
+@media (orientation:portrait),(max-width:710px) {
+  #ui.atajo-on .bar { flex-direction:column-reverse }
+}
+@media (max-height:500px) and (orientation:landscape) {
+  #ui.atajo-on .bar { flex-direction:row }
+  #ui.fingers[data-mode=drive]:not(.turno-on,.moto-pads) .hud {
+    --pedal:clamp(50px,15vh,72px); --pedal-floor:10px
+  }
+  #ui.atajo-on.fingers .hud { --map:clamp(70px,20vh,90px) }
+}
+
+/* On the bike the centre of the screen belongs to the rider. Keep the
+   horn under the left thumb and leave Exit and the radio parked on the
+   right, even when More reveals the garage. The order owns its own HUD. */
+#ui.moto-pads.fingers:not(.turno-on,.fr-on,.mo-on) .tools { left:var(--left) }
+#ui.moto-pads.fingers:not(.turno-on,.fr-on,.mo-on) .horn:not([hidden]) { display:grid!important; order:-1 }
+#ui.moto-pads.fingers:not(.turno-on,.fr-on,.mo-on) .radio { margin-left:auto }
+@media (max-width:410px) {
+  #ui.moto-pads.fingers:not(.turno-on,.fr-on,.mo-on) .tools .radio {
+    width:46px; flex-direction:column; gap:1px
+  }
+  .moto-pads.fingers:not(.turno-on,.fr-on,.mo-on) .radio:not(.tuned) span { display:none }
+  .moto-pads.fingers:not(.turno-on,.fr-on,.mo-on) .radio.tuned svg { width:21px; height:21px }
+  .moto-pads.fingers:not(.turno-on,.fr-on,.mo-on) .radio.tuned span { font-size:14px; line-height:1 }
+}
+@media (orientation:portrait) {
+  /* Use the space under the speedometer for station changes, stamps
+     and the first manual start. Leave mission dialogue in its own dock. */
+  #ui.fingers:not(.turno-on,.fr-on,.mo-on,.atajo-on):is(.moto-pads,:has(.dash.fitted)) .hud:not(:has(.ms:not([hidden])))
+    .notice:is([data-kind=radio],[data-kind=discovery],[data-kind=pedals]):not(.steer-hint) {
+    position:fixed; top:calc(var(--top) + 144px); left:var(--left);
+    max-width:min(400px,100% - var(--left) - var(--right) - var(--tools-clearance,54px))
+  }
+}
+@media (orientation:portrait) and (max-height:620px) {
+  /* With the radar disabled, seven buttons in one column can run into
+     Exit when the phone reserves space for its system bars. */
+  #ui.moto-pads.fingers:not(.turno-on,.fr-on,.mo-on) .hud.expanded { --tools-clearance:164px }
+  #ui.moto-pads.fingers:not(.turno-on,.fr-on,.mo-on) .quick { flex-direction:row }
+}
+/* Fit the steering lesson in the strip between the horn and the two
+   arrows. Keep the single live region and the existing held-button state. */
+#ui.moto-pads.fingers:not(.turno-on) .notice.steer-hint[data-kind=pedals] {
+  position:fixed; left:var(--left); bottom:calc(var(--b) + var(--pt-pad) + 25px);
+  width:calc(2 * var(--pt-pad) + clamp(5px,1.9vw,14px)); max-width:none;
+  padding:5px 2px; font-size:13px; line-height:1.12; color:var(--roam-amber)
+}
+#ui.moto-pads.fingers:not(.turno-on) .hud:has(.steer-hint[data-kind=pedals]) .thumbs .pad:is(.turn-left,.turn-right):not(.down) {
+  border-color:var(--roam-amber); background:#171513bf; color:var(--roam-amber)
+}
+@media (max-height:500px) and (orientation:landscape) {
+  #ui.moto-pads.fingers:not(.turno-on) .notice.steer-hint[data-kind=pedals] {
+    bottom:calc(var(--b) + var(--pt-pad) + 18px)
+  }
+}
+
+/* Pause, title and map controls. Keep every button reachable by scrolling
+   even in landscape with a display cutout. */
+#ui .pause .menu .item,#ui .pause summary,#ui .pause .menu details button {
+  min-height:44px!important; touch-action:pan-y; line-height:1.15; overflow-wrap:anywhere
+}
+#ui .pause summary { padding:11px 14px; color:var(--gold); cursor:pointer; font-weight:600; pointer-events:auto }
+#ui .pause summary:focus-visible { outline:2px solid var(--gold); border-radius:8px }
+#ui .pause .menu .item { display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:20px }
+#ui .pause .menu h2 { padding-right:48px }
+#ui .pause .menu .where { overflow-wrap:anywhere }
+#ui .pause .settings summary { padding:0 0 16px; font-size:22px; color:white }
+#ui .pause .help { margin-top:24px; border-top:1px solid var(--edge) }
+#ui .pause .help summary { padding:14px 0; font-size:20px }
+#ui .pause .help dl { padding-bottom:10px }
+#ui .pause .keys dt { min-width:0; flex-wrap:wrap }
+#ui .pause .keys dd { min-width:0 }
+#ui .pause .menu details { border-top:1px solid var(--edge) }
+#ui .pause .menu .first { margin-bottom:8px }
+#ui .pause .menu .first:after { content:"▶"; font-size:14px }
+#ui .pause .menu .first:focus-visible { outline-offset:2px }
+#ui .pause .menu button:focus-visible { outline-offset:-2px }
+#ui .pause .menu details button { padding-block:9px!important }
+#ui .postal button,#ui .cdmx-tour button { min-width:44px; min-height:44px }
+#ui .credlist a { display:inline-flex; align-items:center; min-height:44px }
+@media(max-width:900px) {
+  .panel.pause { grid-template-columns:260px minmax(0,1fr) }
+  .pause :is(.menu,.info) { padding:18px }
+  .pause .opt { grid-template-columns:74px auto; gap:6px }
+  #ui .seg button { padding:0 10px }
+  #ui .pause .info .note { margin-left:80px!important }
+}
+@media(max-width:710px) {
+  .panel.pause { grid-template-columns:minmax(0,1fr) }
+  #ui .pause .settings summary { font-size:20px; padding-bottom:10px }
+  #ui .pause .help { margin-top:0 }
+  .pause .menu { border-radius:20px 20px 0 0 }
+  .pause .menu .where { padding-right:40px }
+  #ui .pause .menu .item { font-size:19px }
+  .pause .opt { grid-template-columns:70px auto }
+  #ui .seg button { padding:0 8px }
+  #ui .pause .info .note { margin-left:76px!important }
+}
+@media(max-height:500px) {
+  #ui .pause .menu .item { font-size:18px }
+  .pause :is(.menu,.info) { padding:14px }
+  #ui .pause .settings summary { min-height:44px!important; padding-bottom:10px }
+}
+
+#ui .hud .ms .ms-stop { min-width:44px }
+#ui .hud .ms .ms-copy { overflow-wrap:anywhere }
+#ui .dock:has(.notice[data-kind=dialogue]:not(:empty)) .pill { display:none }
+#ui .cdmx-passport .pp-surprise:hover { filter:none }
+#ui .rescue {
+  position:absolute; left:50%; top:56%; transform:translateX(-50%); pointer-events:auto;
+  width:max-content; max-width:calc(100% - var(--left) - var(--right)); min-height:46px;
+  padding:8px 15px; border-radius:5px; box-shadow:var(--roam-shadow);
+  background:var(--roam-amber); color:var(--roam-deep); font:760 16px/1.18 var(--type)
+}
+#ui .light-mode[aria-pressed=true]::after {content:" ✓";color:var(--gold)}
+
+/* Keep the road ahead clear, even in short landscape. The horn sits
+   above the steering thumb. Radio and Exit share the speedometer edge. */
+#ui.fingers[data-mode=drive]:not(.quiet-roam,.turno-on,.moto-pads,.fv-on,.fr-on,.mo-on,.pf-riding,.br-on,.atajo-on)
+  .hud:not(.expanded,:has(.ms:not([hidden]),.bici)) .tools {
+  right:var(--right); bottom:min(calc(var(--b) + var(--car-floor) + 9px + var(--digits)),100% - var(--top) - 102px);
+  flex-direction:var(--car-tools,row)
+}
+#ui.fingers[data-mode=drive]:not(.quiet-roam,.turno-on,.moto-pads,.fv-on,.fr-on,.mo-on,.pf-riding,.br-on,.atajo-on)
+  .hud:not(.expanded,:has(.ms:not([hidden]),.bici)) .tools .horn {
+  position:fixed; left:var(--left); bottom:calc(var(--b) + var(--car-floor))
+}
+@media (orientation:portrait) and (max-width:710px) {
+  #ui.fingers .hud { --car-tools:column }
+}
+@media (max-width:710px) {
+  #ui.fingers[data-mode=drive]:not(.moto-pads,.atajo-on) .dash .tools .radio {
+    width:46px; flex-direction:column; gap:1px
+  }
+  #ui.fingers[data-mode=drive]:not(.moto-pads,.atajo-on) .radio:not(.tuned) span { display:none }
+  #ui.fingers[data-mode=drive]:not(.moto-pads,.atajo-on) .radio.tuned svg { width:21px; height:21px }
+  #ui.fingers[data-mode=drive]:not(.moto-pads,.atajo-on) .radio.tuned span { font-size:14px; line-height:1 }
+}
+#ui.atajo-result .hud > :is(.thumbs,.stick), #ui.atajo-result .hud .pad { display:none!important }
+
+/* A clean street view during free roam. Pause, jobs, menus and camera mode
+   restore their normal controls. Touch keeps both thumbs and an exit. */
+#ui.quiet-roam:not(.fingers) .hud { visibility:hidden; opacity:0; transition:none }
+#ui.quiet-roam:not(.fingers) .hud * { pointer-events:none!important }
+#ui.quiet-roam.fingers .hud > :not(.bar,.dash,.thumbs,.dock,.ghost,.rescue),
+#ui.quiet-roam.fingers .bar > :not(.view,.pauseb),
+#ui.quiet-roam.fingers .dash > :not(.tools),
+#ui.quiet-roam.fingers .dash .tools > :not(.horn,.exit),
+#ui.quiet-roam.fingers .dock .notice { display:none!important }
+
+/* Without a speed readout its old spacer left Exit on top of the boot.
+   Keep the centre and both sides of the steering surface clear. */
+#ui.quiet-roam.fingers[data-mode=drive] .hud .dash .tools {
+  position:fixed; inset:auto var(--right) calc(var(--b) + max(138px,var(--car-floor,138px))) var(--left);
+  width:auto; justify-content:space-between; pointer-events:none
+}
+#ui.quiet-roam.fingers .hud .dash .tools :is(.horn,.exit):not([hidden]) {
+  display:grid!important; pointer-events:auto
+}
+#ui.quiet-roam.fingers .tools .exit { margin-left:auto }
+
+/* The Vocho sits low in portrait. Put Luz beside the map, keeping
+   the road and the brake lights visible between the two thumbs. */
+@media (max-width:710px) and (orientation:portrait) {
+  #ui.fingers[data-mode=drive] .hud:has(.ms[data-state=play][data-story=night]:not([hidden])) {
+    & .dock {
+      bottom:auto; top:calc(var(--top) + 111px);
+      left:calc(var(--left) + 94px); right:var(--right);
+      max-width:calc(100% - var(--left) - var(--right) - 94px);
+      margin:0; align-items:start
+    }
+    & .dock .notice { text-align:left; text-wrap:pretty }
+    & .corner { top:calc(var(--top) + 111px) }
+    & .dash { top:calc(var(--top) + 204px) }
+    & .tools { flex-direction:column; right:var(--right); bottom:calc(var(--b) + 126px) }
+    & .tools .radio { width:46px }
+    & .tools .radio span { display:none }
+  }
+}
+
+/* When the digital dashboard can be read at full size, let it carry
+   speed and gear. Keep the accessible text and fall back to the HUD if
+   the cockpit didn't load, or the short screen needs a larger display. */
+@media (orientation:portrait) and (min-height:700px), (min-width:1080px) and (min-height:670px) {
+  #ui[data-mode=drive] .dash.fitted .speedo {
+    position:absolute; width:1px; height:1px; padding:0; clip-path:inset(50%); overflow:hidden
+  }
+}
+@media (orientation:portrait) and (min-height:700px) {
+  #ui.fingers[data-mode=drive]:not(.atajo-on,.quiet-roam,.turno-on,.moto-pads,.fv-on,.fr-on,.mo-on,.pf-riding,.br-on)
+  .hud:not(.expanded,:has(.ms:not([hidden]),.bici)) .dash.fitted .tools { bottom:calc(var(--b) + var(--car-floor)) }
+}

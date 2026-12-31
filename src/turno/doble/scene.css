@@ -1,0 +1,79 @@
+.mo-live[data-doble] {
+  --green:#0b302b;--frame:#fff5db;--signal:#ffc549;
+  --line:#b74825;--ink:#072825ef;--sun:var(--signal);
+  --paper:var(--frame);--mint:#abebcf
+}
+.mo-live[data-doble] .mo-caption {max-width:min(337px,100% - var(--l) - var(--r) - 86px)}
+.mo-live[data-doble] .mo-caption strong {font:820 18px/1 var(--type);letter-spacing:-.028em}
+.mo-live[data-doble] .mo-caption>span {font:580 13px/1.15 var(--type)}
+#ui .mo-live[data-doble] .mo-caption p {font:580 16px/1.25 var(--type);letter-spacing:-.012em}
+#ui .mo-live[data-doble] .mo-button {border-radius:3px;font:700 15px/1.13 var(--type);padding:9px 15px;min-height:48px}
+#ui .mo-live[data-doble] .mo-go {font-weight:820;font-size:17px}
+#ui .mo-live[data-doble] .mo-go:disabled {color:#fff8df;background:#0a2925e3;font-weight:620}
+#ui .mo-live[data-doble] .mo-go:disabled kbd {color:#fff6dd}
+.mo-live[data-doble] .mo-hint {font:620 15px/1.22 var(--type);border-radius:2px}
+.mo-live[data-doble] .db-clock {
+  position:absolute;top:calc(var(--edge) + var(--t));left:50%;transform:translate(-50%);
+  display:flex;align-items:center;font:810 19px/1 var(--type);letter-spacing:-.02em;color:var(--frame);
+  background:var(--ink);padding:11px 14px;border-radius:3px;gap:12px
+}
+.db-clock b {width:4.8ch;white-space:nowrap;font-variant-numeric:tabular-nums}
+.db-timer {
+  width:clamp(88px,17vw,330px);height:17px;background:#f5eac84d;position:relative;
+  border-block:3px dotted #072825
+}
+.db-needle {position:absolute;inset:0;background:var(--signal);transform-origin:left}
+#ui .mo-live[data-stage=db-dash] .mo-go {order:2;min-width:min(185px,45vw)}
+#ui .mo-live[data-stage=db-dash] .mo-buttons {width:100%}
+#ui .mo-live[data-stage=db-dash][data-cue=now] .mo-go {box-shadow:0 0 0 3px #fff7df;color:#122820;background:var(--signal)}
+.mo-live[data-doble] .db-mount {
+  position:absolute;inset:0;background:#051f1cce;display:grid;align-content:center;justify-items:center;
+  padding:calc(var(--t) + 8px) calc(var(--r) + 14px) var(--b) calc(var(--l) + 14px);
+  gap:13px;grid-template-columns:minmax(0,1fr)
+}
+.db-viewer {
+  max-width:100%;border:clamp(4px,1vmin,11px) solid #fffbec;background:#fffbec;
+  box-shadow:0 6px 30px #031b1880;scrollbar-width:thin;scrollbar-color:#16322b #f0d7a1;
+  overflow-x:auto;overflow-y:hidden;pointer-events:auto;touch-action:pan-x;overscroll-behavior-x:contain
+}
+.db-viewer canvas {display:block;width:min(86vw,146vh,1500px);height:auto}
+.db-mount.is-wide .db-viewer {touch-action:none;cursor:grab}
+.db-mount.is-wide .db-viewer:active {cursor:grabbing}
+.db-mount.is-wide .db-viewer canvas {width:min(190vh,2320px);max-width:none}
+#ui .mo-live[data-doble] .db-zoom {
+  background:transparent;box-shadow:none;color:var(--frame);border-radius:2px;
+  text-decoration:underline;text-underline-offset:4px;font:660 15px/1.12 var(--type)
+}
+#ui .mo-live[data-stage=db-print] .mo-caption {z-index:1;border:0}
+#ui .mo-live[data-stage=db-print] .mo-bottom {z-index:1}
+#ui .mo-live[data-doble] [hidden] {display:none!important}
+@media (max-width:880px) {
+  .mo-live[data-stage=db-dash] .mo-caption {top:calc(var(--edge) + var(--t) + 49px);max-width:calc(100% - 96px)}
+  .mo-live[data-doble] .db-clock {left:calc(var(--l) + var(--edge));transform:none}
+  .db-timer {width:min(36vw,240px)}
+}
+@media(max-width:620px) {
+  #ui .mo-live[data-doble] .mo-button {font-size:14px;padding:8px 10px}
+  #ui .mo-live[data-doble] .mo-go {font-size:15px}
+  .mo-live[data-doble] .mo-hint {font-size:14px;max-width:88vw}
+  #ui .mo-live[data-doble] .mo-caption p {font-size:15px}
+  .db-viewer canvas {width:calc(100vw - 45px - var(--l) - var(--r))}
+  #ui .mo-live[data-doble] .mo-buttons {gap:5px}
+}
+@media(max-height:470px) {
+  .mo-live[data-doble] .mo-caption {padding:8px 10px}
+  .mo-live[data-doble] .mo-caption strong {font-size:15px}
+  .mo-live[data-doble] .mo-caption>span {display:none}
+  #ui .mo-live[data-doble] .mo-caption p {font-size:14px;margin-top:2px}
+  #ui .mo-live[data-doble] .mo-button {min-height:44px;font-size:14px;padding:7px 10px}
+  #ui .mo-live[data-doble] .mo-hint {font-size:13px;padding:6px 9px}
+  .mo-live[data-stage=db-dash] .mo-caption {top:calc(var(--edge) + var(--t));left:auto;right:calc(85px + var(--r));max-width:29vw}
+  .mo-live[data-stage=db-dash] .mo-caption strong {display:none}
+  .mo-live[data-doble] .db-clock {font-size:16px}
+  .db-timer {width:24vw}
+  .db-viewer canvas {width:min(84vw,145vh)}
+  .db-mount.is-wide .db-viewer canvas {width:168vh}
+  #ui .mo-live[data-doble] .db-zoom {position:absolute;right:calc(64px + var(--r));top:var(--t)}
+  #ui .mo-live[data-stage=db-print] .mo-caption {padding-block:6px;max-width:min(58vw,370px)}
+  #ui .mo-live[data-stage=db-print] .mo-caption p {display:inline;margin-left:7px}
+}

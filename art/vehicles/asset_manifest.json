@@ -1,0 +1,290 @@
+{
+  "schema_version": 1,
+  "units": "m",
+  "axes": {
+    "forward": "+Z",
+    "up": "+Y",
+    "left": "+X"
+  },
+  "pair_order": [
+    "left",
+    "right"
+  ],
+  "vehicles": [
+    {
+      "id": "taxi_rosa",
+      "file": "taxi_rosa.glb",
+      "triangles": 4082,
+      "size_bytes": 594312,
+      "dimensions_m": {
+        "width_x": 1.955631,
+        "height_y": 1.645203,
+        "length_z": 4.4
+      },
+      "anchors": {
+        "headlights": [
+          [
+            0.602,
+            0.73,
+            1.94454
+          ],
+          [
+            -0.602,
+            0.73,
+            1.947488
+          ]
+        ],
+        "taillights": [
+          [
+            0.614,
+            0.895,
+            -2.060236
+          ],
+          [
+            -0.614,
+            0.895,
+            -2.062892
+          ]
+        ],
+        "exhaust": [
+          0.52,
+          0.321,
+          -2.055904
+        ],
+        "taxi_sign": [
+          0.0,
+          1.643473,
+          0.045
+        ]
+      }
+    },
+    {
+      "id": "patrulla_ssc",
+      "file": "patrulla_ssc.glb",
+      "triangles": 4050,
+      "size_bytes": 564056,
+      "dimensions_m": {
+        "width_x": 2.091499,
+        "height_y": 1.654748,
+        "length_z": 4.95
+      },
+      "anchors": {
+        "headlights": [
+          [
+            0.747,
+            0.725,
+            2.070579
+          ],
+          [
+            -0.747,
+            0.725,
+            2.06646
+          ]
+        ],
+        "taillights": [
+          [
+            0.552,
+            0.919,
+            -2.355525
+          ],
+          [
+            -0.552,
+            0.919,
+            -2.337205
+          ]
+        ],
+        "exhaust": [
+          0.567,
+          0.343,
+          -2.319127
+        ],
+        "lightbar": {
+          "left_red": [
+            0.399,
+            1.609,
+            -0.170741
+          ],
+          "right_blue": [
+            -0.399,
+            1.609,
+            -0.168889
+          ]
+        }
+      }
+    },
+    {
+      "id": "vocho_clasico",
+      "file": "vocho_clasico.glb",
+      "triangles": 4082,
+      "size_bytes": 662160,
+      "dimensions_m": {
+        "width_x": 1.690481,
+        "height_y": 1.669479,
+        "length_z": 4.05
+      },
+      "anchors": {
+        "headlights": [
+          [
+            0.572,
+            0.65,
+            1.843827
+          ],
+          [
+            -0.572,
+            0.65,
+            1.842936
+          ]
+        ],
+        "taillights": [
+          [
+            0.623,
+            0.674,
+            -1.755379
+          ],
+          [
+            -0.623,
+            0.674,
+            -1.756777
+          ]
+        ],
+        "exhaust": [
+          0.293,
+          0.331,
+          -1.880752
+        ],
+        "taxi_sign": [
+          0.0,
+          1.667081,
+          0.252
+        ]
+      }
+    },
+    {
+      "id": "metrobus",
+      "file": "metrobus.glb",
+      "triangles": 4050,
+      "size_bytes": 573616,
+      "dimensions_m": {
+        "width_x": 3.231938,
+        "height_y": 3.533811,
+        "length_z": 11.8
+      },
+      "anchors": {
+        "headlights": [
+          [
+            1.035,
+            1.01,
+            5.800168
+          ],
+          [
+            -1.035,
+            1.01,
+            5.796976
+          ]
+        ],
+        "taillights": [
+          [
+            1.038,
+            1.1,
+            -5.87748
+          ],
+          [
+            -1.038,
+            1.1,
+            -5.877753
+          ]
+        ],
+        "exhaust": [
+          0.925,
+          0.602,
+          -5.861665
+        ]
+      }
+    },
+    {
+      "id": "pesero",
+      "file": "pesero.glb",
+      "triangles": 4050,
+      "size_bytes": 636172,
+      "dimensions_m": {
+        "width_x": 3.019052,
+        "height_y": 3.042924,
+        "length_z": 6.4
+      },
+      "anchors": {
+        "headlights": [
+          [
+            0.89,
+            1.117,
+            3.069672
+          ],
+          [
+            -0.89,
+            1.117,
+            3.064173
+          ]
+        ],
+        "taillights": [
+          [
+            0.942,
+            1.026,
+            -3.112789
+          ],
+          [
+            -0.942,
+            1.026,
+            -3.109964
+          ]
+        ],
+        "exhaust": [
+          0.846,
+          0.562,
+          -3.192509
+        ]
+      }
+    },
+    {
+      "id": "deportivo",
+      "file": "deportivo.glb",
+      "triangles": 4050,
+      "size_bytes": 578780,
+      "dimensions_m": {
+        "width_x": 2.037058,
+        "height_y": 1.47273,
+        "length_z": 4.55
+      },
+      "anchors": {
+        "headlights": [
+          [
+            0.656,
+            0.7,
+            2.012752
+          ],
+          [
+            -0.656,
+            0.7,
+            2.008686
+          ]
+        ],
+        "taillights": [
+          [
+            0.625,
+            0.837,
+            -2.109707
+          ],
+          [
+            -0.625,
+            0.837,
+            -2.114691
+          ]
+        ],
+        "exhaust": [
+          0.501,
+          0.26,
+          -2.082594
+        ]
+      }
+    }
+  ],
+  "total_size_bytes": 3609096
+}

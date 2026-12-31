@@ -1,0 +1,29 @@
+/* Reserve a clear band for the bags and keep all three negatives visible,
+   including on short phones where the standard wall hides its images. */
+.mo-live[data-bus] { --ink:#092f42f5;--mint:#99efcb;--sun:#ffce4b }
+.mo-live[data-bus] .mo-caption {border-radius:2px 17px 17px;border-left-color:#ffa53d}
+.mo-live[data-bus=prints] .mo-choices img:not([hidden]) {
+  display:block;width:clamp(62px,12vw,146px);max-width:none;height:clamp(48px,10.5vh,106px);
+  object-fit:contain;background:#092f42;border:2px solid #fff3df
+}
+#ui .mo-live[data-bus=prints] .mo-choices button {position:relative;gap:5px}
+#ui .mo-live[data-bus=prints] .mo-choices button:has(img:not([hidden])) kbd {
+  position:absolute;top:9px;left:13px;background:#092f42;padding:5px 6px;opacity:1;border-radius:4px
+}
+@media(max-width:650px) {
+  #ui .mo-live[data-bus] :is(.mo-choices,.mo-buttons) button {padding:8px;gap:4px;font-size:17px}
+  .mo-live[data-bus=prints] .mo-choices img:not([hidden]) {width:clamp(63px,20vw,91px);height:clamp(50px,16vw,75px)}
+  .mo-live[data-bus] .mo-hint {font-size:16px;padding:7px 11px}
+}
+@media(max-height:540px) and (orientation:landscape) {
+  .mo-live[data-bus] .mo-caption {max-width:27%}
+  .mo-live[data-bus=luggage] .mo-bottom {flex-direction:row;justify-content:space-between;gap:3px}
+  .mo-live[data-bus=luggage] .mo-choices {margin:auto}
+  .mo-live[data-bus=prints] .mo-choices {position:absolute;right:1%;bottom:53px;display:flex;flex-direction:column}
+  .mo-live[data-bus=prints] .mo-choices img:not([hidden]) {width:47px;height:37px}
+  #ui .mo-live[data-bus=prints] .mo-choices button {font-size:15px;min-height:43px;padding:4px 7px}
+  #ui .mo-live[data-bus=prints] .mo-choices button:has(img:not([hidden])) kbd {position:static;padding:0}
+  .mo-live[data-bus=prints] .mo-hint {
+    position:absolute;left:1%;bottom:53px;max-width:26%;font-size:15px;padding:7px;line-height:1.1
+  }
+}

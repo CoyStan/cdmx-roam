@@ -1,0 +1,6 @@
+# Optional tools for rebuilding the city from map/. Tested together with Python 3.12.
+numpy==2.5.5
+scipy==1.18.1
+shapely==2.2.0
+rasterio==1.5.2
+pyproj==3.8.0

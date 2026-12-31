@@ -1,0 +1,22 @@
+/* The proof is a single print with a handwritten lower margin. Its paper
+   and registration marks are drawn with the photo, including on the wall. */
+#ui .portfolio .fr-proof-link {
+  grid-column:1/-1;color:var(--jade);font-weight:750
+}
+.fr-proof .fr-archive:has(.fr-roll) {
+  grid-template-columns:minmax(0,1fr);gap:13px;justify-items:center
+}
+.fr-proof .fr-paper:has(canvas) {
+  width:min(100%,48vh,438px);padding:0;transform:rotate(-1deg);
+  box-shadow:1px 2px 1px #71432230,1px 6px 16px #3629152b
+}
+.fr-proof canvas {display:block;width:100%;height:auto}
+.fr-proof .fr-roll {display:block;text-align:center}
+.fr-proof .fr-signed {display:inline-block;padding:4px 7px;font-size:14px}
+@media(max-width:519px) {
+  .fr-proof .fr-paper:has(canvas) {width:min(100%,35vh,320px)}
+  .fr-proof .fr-archive {gap:9px}
+}
+@media(max-height:480px) and (min-width:520px) {
+  .fr-proof .fr-paper:has(canvas) {width:min(100%,100vh - 108px)}
+}

@@ -1,0 +1,43 @@
+/* A folded sheet, signed under the message. Keep the entire note in the
+   existing live region, including the invitation on its own line. */
+#ui .mo-live[data-visita=fridge]:is([data-stage=inside],[data-stage=magnet])>.mo-caption {
+  border-radius:1px;
+  background:
+    linear-gradient(90deg,transparent 11px,#b0362154 11px 12px,transparent 12px),
+    linear-gradient(177deg,#fff9e8 48%,#f6efd9 50%,#fff9e8 52%,#faf3de);
+  box-shadow:0 1px 1px #2b1e104d,1px 5px 13px #18120d40;
+  padding-left:21px;gap:5px
+}
+#ui .mo-live[data-visita=fridge]:is([data-stage=inside],[data-stage=magnet])>.mo-caption p {
+  white-space:pre-line;text-wrap:pretty
+}
+#ui .mo-live[data-visita=fridge]:is([data-stage=inside],[data-stage=magnet])>.mo-caption span {
+  order:1;margin-left:auto;color:#184c79;font:italic 725 1em/1.1 var(--type);
+  border-bottom:1px solid #184c7999;padding:0 .25em .06em;transform:rotate(-3deg)
+}
+.vm-page {
+  position:absolute;inset:0;background:#081f1dbd;
+  display:flex;align-items:center;justify-content:center;gap:1vmin;
+  z-index:-1;padding:12vh 2vw 10vh
+}
+.mo-live[data-stage=magnet] {isolation:isolate}
+.vm-page figure {background:#fff9e8;color:#153334;margin:0;padding:clamp(4px,.8vw,12px);box-shadow:3px 7px 16px #020a1870}
+.vm-page img {display:block;max-width:36vw;max-height:min(46vh,100vh - 370px);object-fit:contain}
+.vm-page figcaption {font:italic 700 clamp(14px,1.4vw,19px)/1.12 var(--type);padding-top:7px;text-align:center}
+.vm-passenger {transform:rotate(-4deg) translateY(2vh)}
+.vm-pair {transform:rotate(3deg)}
+@media(max-width:710px) and (orientation:portrait) {
+  .vm-page {gap:0}
+  .vm-page img {max-width:44vw;max-height:min(41vh,max(25vh,100vh - 345px));margin-inline:auto}
+  .vm-page .vm-passenger {transform:translate(1vw,2vh) rotate(-5deg)}
+  #ui .mo-live[data-visita=fridge] .mo-bottom .mo-button {padding-inline:7px}
+}
+@media(max-height:540px) and (orientation:landscape) {
+  .vm-page {padding:0 2vw 14vh 35vw;gap:0}
+  .vm-page img {max-width:28vw;max-height:42vh}
+  .mo-live[data-visita=fridge] .mo-choices {flex-direction:column;position:absolute;right:0;bottom:55px}
+  .mo-live[data-visita=fridge][data-stage=magnet] .mo-choices {position:static;flex-direction:row}
+  .mo-live[data-stage=magnet] .mo-bottom {flex-direction:row}
+  .mo-live[data-stage=magnet] .mo-feedback {position:absolute;bottom:51px;left:0}
+  #ui .mo-live[data-visita=fridge][data-stage=magnet] .mo-bottom .mo-button {padding-inline:5px;gap:3px}
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Polanco, Centro y corredor sur a Ciudad Universitaria",
+  "bbox": [-99.213, 19.323, -99.122, 19.4465],
+  "origin": [-99.167668, 19.427],
+  "metres_per_degree": [104980, 110710],
+  "chunk_m": 512,
+  "south_corridor": { "from_row": 5, "first_column": -6, "end_column": 3 },
+  "skyline_ring_m": 3200
+}

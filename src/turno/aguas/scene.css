@@ -1,0 +1,83 @@
+.mo-live[data-aguas] {--ink:#14243cf7;--mint:#90f5e5;--sun:#ffd255}
+.mo-live[data-aguas] .mo-caption {border-radius:4px 16px 4px 4px;border-left-color:#e54925}
+.mo-live[data-aguas] .mo-caption strong {color:var(--paper)}
+.mo-live[data-aguas] .mo-easel {background:#100c1aab}
+.mo-live[data-aguas] .mo-card {border:0;transform:rotate(1.25deg);box-shadow:1px 8px 21px #11092078}
+#ui .mo-live[data-aguas] .mo-card img {width:min(68vh,56vw);height:auto}
+.mo-live[data-stage=pull] .mo-bottom {align-items:flex-end;gap:10px}
+.mo-live[data-stage=pull] .mo-buttons {width:100%;justify-content:flex-end}
+.mo-live[data-stage=pull] .mo-buttons [data-mo=close] {position:absolute;left:1%}
+#ui .mo-live[data-stage=pull] .mo-choices {gap:10px}
+#ui .mo-live[data-stage=pull] .mo-choices button {
+  font:700 28px/1 Arial,sans-serif;min-width:62px;min-height:56px;touch-action:manipulation
+}
+#ui .mo-live[data-stage=pull] .mo-choices button:disabled {opacity:.66}
+#ui .mo-live[data-stage=pull] button.aw-target {
+  background:var(--sun);color:#162338;box-shadow:0 0 0 3px #162338,0 3px 15px #0007
+}
+#ui .mo-live[data-stage=pull] button.aw-target kbd {color:#132338;background:#87482b23;opacity:1}
+.aw-message {
+  position:absolute;top:calc(var(--t) + var(--edge));left:50%;transform:translateX(-50%);
+  display:grid;text-align:center;gap:3px;overflow:hidden;padding:11px 21px 17px;border-radius:13px;
+  color:var(--paper);background:var(--ink);min-width:min(250px,48vw);line-height:1.12;
+  box-shadow:0 4px 15px #0c162538
+}
+.aw-message strong {font:italic 700 24px/1.04 Turno,sans-serif;color:var(--sun)}
+.aw-message span {font-size:17px;font-weight:600}
+.aw-message i {position:absolute;bottom:0;left:0;width:100%;height:6px;background:var(--mint);transform-origin:left}
+.aw-message.aw-snag {background:#781b16fa}
+.aw-message.aw-snag i {background:var(--sun)}
+.mo-live[data-stage=choice] .mo-choices button[data-value=blue]::before,
+.mo-live[data-stage=choice] .mo-choices button[data-value=gold]::before {
+  content:"";width:13px;height:13px;box-shadow:inset 0 0 0 2px #fff8;border-radius:3px;flex-shrink:0;background:#337bff
+}
+.mo-live[data-stage=choice] .mo-choices button[data-value=gold]::before {background:#ffb72a}
+@media(orientation:landscape) {
+  .mo-live[data-aguas] .mo-caption {max-width:min(28vw,338px)}
+  .mo-live[data-aguas] .mo-easel {padding:0 0 8vh 26vw}
+  .mo-live[data-stage=choice] .mo-bottom,.mo-live[data-stage=slide] .mo-bottom {flex-direction:row}
+  .mo-live[data-aguas] :is(.mo-hint,.mo-feedback) {position:absolute;left:1%;bottom:63px;max-width:25vw}
+  .mo-live[data-stage=hello] .mo-feedback {left:auto;right:1%}
+  .mo-live[data-stage=pull] .mo-buttons {position:absolute;bottom:1%}
+  .mo-live[data-stage=pull] .mo-bottom {align-items:center}
+  .mo-live[data-stage=pull] .mo-buttons button {max-width:20vw}
+}
+@media(max-height:540px) and (orientation:landscape) {
+  .mo-live[data-aguas] .mo-caption {padding:7px 9px;max-width:24vw}
+  .mo-live[data-aguas] .mo-caption strong {font-size:19px}
+  .mo-live[data-aguas] .mo-caption span {display:none}
+  #ui .mo-live[data-aguas] .mo-caption p {font-size:16px;line-height:1.1;margin-top:4px}
+  #ui .mo-live[data-aguas] button {padding:7px 10px;font-size:17px;min-height:44px}
+  #ui .mo-live[data-aguas] .mo-choices button {padding:6px 8px}
+  #ui .mo-live[data-stage=pull] .mo-choices button {min-height:46px;min-width:49px}
+  .mo-live[data-aguas] .mo-bottom {bottom:calc(var(--b) + 6px)}
+  .mo-live[data-aguas] :is(.mo-hint,.mo-feedback) {font-size:15px;padding:6px 9px;bottom:51px;max-width:22vw}
+  .mo-live[data-stage=choice] .mo-hint,.mo-live[data-stage=slide] .mo-hint {left:auto;right:1%}
+  .aw-message {gap:1px;padding:7px 13px 12px}
+  .aw-message strong {font-size:20px}
+  .aw-message span {font-size:16px}
+}
+@media(orientation:portrait) {
+  .mo-live[data-aguas] .mo-caption {padding:9px 12px;max-width:calc(100% - 94px)}
+  .mo-live[data-aguas] .mo-card {margin-top:4vh}
+  #ui .mo-live[data-aguas] .mo-card img {width:min(83vw,50vh)}
+  #ui .mo-live[data-aguas] .mo-button {padding-inline:10px}
+  .mo-live[data-stage=pull] .mo-caption {border:none;padding:7px 10px}
+  .mo-live[data-stage=pull] .mo-caption strong {font-size:18px}
+  .mo-live[data-stage=pull] .mo-caption span {display:none}
+  .mo-live[data-stage=pull] .mo-bottom {align-items:center}
+  .aw-message {top:calc(var(--t) + 74px);min-width:65vw}
+  .aw-message strong {font-size:22px}
+  .mo-live[data-stage=choice] .mo-choices button[data-value] {gap:5px}
+}
+@media(max-height:675px) and (orientation:portrait),(max-width:369px) {
+  #ui .mo-live[data-aguas] .mo-caption p {font-size:16px;line-height:1.08;margin-top:4px}
+  .mo-live[data-aguas] .mo-caption strong {font-size:19px}
+  .mo-live[data-aguas] .mo-caption span {display:none}
+  .mo-live[data-aguas] .mo-bottom {gap:5px;bottom:calc(var(--b) + 5px)}
+  #ui .mo-live[data-aguas] .mo-button {min-height:44px;padding:7px;font-size:17px;gap:4px}
+  #ui .mo-live[data-stage=pull] .mo-choices button {min-width:53px;min-height:48px}
+  #ui .mo-live[data-aguas] .mo-hint,#ui .mo-live[data-aguas] .mo-feedback {font-size:16px;padding:6px 10px}
+  #ui .mo-live[data-aguas] .mo-card img {width:min(42vh,70vw)}
+  .aw-message {padding:8px 11px 12px}
+}

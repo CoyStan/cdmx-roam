@@ -1,0 +1,72 @@
+/* Stories share the index with destinations. The lower margin holds the
+   invitation, with an unbroken view of the selected pin to its left. */
+.atlas .story-panel {display:flex;flex:1;flex-direction:column;min-height:0}
+.story-strip {display:contents}
+#ui .story-strip > .rb {display:none}
+.atlas .story-list {
+  display:flex;flex-direction:column;overflow:auto;scrollbar-width:thin;
+  scrollbar-color:var(--fine) transparent;touch-action:pan-y;flex:1
+}
+#ui .story-choice {
+  display:flex;flex:none;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 15px;min-height:44px;text-align:left;touch-action:pan-y;
+  color:var(--faded);border-bottom:1px solid var(--fine);font-size:12px;outline-offset:-4px
+}
+#ui .story-choice:hover {background:#efe3be}
+#ui .story-choice:focus-visible {outline-color:var(--brick)}
+#ui .story-choice[aria-pressed=true] {color:var(--print);background:var(--amber)}
+.story-choice i {display:none}
+.story-choice span {font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+.story-choice b {display:block;font-weight:780;font-size:17px;letter-spacing:-.03em;color:var(--print)}
+.story-detail {padding:14px 16px;border-top:2px solid var(--print);line-height:1.28;overflow-wrap:anywhere}
+.story-detail small {display:block;color:var(--brick);font-weight:680;font-size:13px}
+.story-detail strong {display:block;font-size:22px;font-weight:825;margin:4px 0;line-height:1.05;letter-spacing:-.035em}
+.story-actions {display:flex;gap:5px;margin-top:12px}
+#ui .story-actions button {flex:1;white-space:normal}
+#ui .story-actions button:disabled {background:#d5d4bf;color:#385558;cursor:default}
+@media (max-height:560px),(max-width:760px) and (orientation:portrait) {
+  .atlas .story-panel {overflow-y:auto;touch-action:pan-x pan-y}
+  .story-strip {display:flex;flex:none;gap:0;min-width:0}
+  #ui .story-strip > .rb {display:grid;width:44px;height:44px}
+  .story-strip > .rb:last-child svg {transform:rotate(180deg)}
+  .atlas .story-list {
+    min-width:0;flex-direction:row;height:44px;overflow-y:hidden;scrollbar-width:none;
+    touch-action:pan-x;scroll-snap-type:x mandatory;overscroll-behavior-x:contain
+  }
+  #ui .story-choice {
+    flex:0 0 100%;min-width:0;gap:5px;padding:4px 10px;
+    touch-action:pan-x;scroll-snap-align:start;scroll-snap-stop:always;font-size:15px;font-weight:780;letter-spacing:-.025em
+  }
+  .story-choice b {display:none}
+  .story-choice i,.story-choice span {
+    display:block;font:630 12px/1 var(--type);font-variant-numeric:tabular-nums;letter-spacing:0;white-space:nowrap
+  }
+  .story-choice i {font-weight:810}
+  .atlas .story-detail {padding:9px 12px;font-size:14px}
+  .story-detail strong {font-size:20px;margin:3px 0}
+  .story-actions {margin-top:8px}
+}
+@media (hover:none) {
+  #ui .atlas .story-strip > .rb:hover:not(:active) {background:var(--forest);color:var(--paper)}
+}
+@media (max-height:480px),(max-width:360px) {
+  .atlas .story-detail {padding:7px 9px;font-size:13px}
+  .story-detail strong {font-size:18px}
+  .story-detail small {font-size:12px}
+  #ui .atlas .story-actions button {padding:0 4px;font-size:13px}
+  #ui .story-choice {padding-inline:7px;font-size:14px}
+}
+/* Two-line invitations still leave both full actions above the thumb edge. */
+@media (max-height:640px) and (orientation:portrait) {
+  .atlas .story-detail {padding:6px 9px}
+  .story-detail > div:first-child {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:6px
+  }
+  .story-detail small {grid-area:1/2}
+  .story-detail strong {grid-area:1/1;font-size:18px;margin:0 0 4px}
+  .story-detail > div:first-child > div {grid-column:1/-1}
+  .story-actions {margin-top:6px}
+}
+@media (max-width:300px),(max-width:610px) and (orientation:landscape) {
+  .story-choice i {display:none}
+}

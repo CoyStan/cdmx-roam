@@ -1,0 +1,189 @@
+/* The shared HUD positions the ticket and owns the subtitle and reward lane. */
+#ui .ms-pins { position:absolute; inset:0; z-index:1; pointer-events:none }
+.ms-pins b { position:absolute; transform:translate(-50%,-50%); border-radius:50%; border:1px solid #fff4cd;
+  width:16px; text-align:center; font:bold 12px/16px sans-serif; background:#ff7519; color:#27132c; box-shadow:0 1px 3px #000 }
+.ms-pins i { aspect-ratio:1; box-sizing:border-box;
+  background:var(--gold); border:2px solid var(--ink); border-radius:25%; box-shadow:0 0 0 1px #fff7dc }
+.ms-pins i { position:absolute; width:11%; transform:translate(-50%,-50%) rotate(45deg) }
+.ms-pins i:after { content:""; position:absolute; inset:26%; background:var(--ink); border-radius:50% }
+
+/* The triangle is the same marker seen in the radar and street map. */
+.ms-legend {display:flex;align-items:center;gap:7px;text-wrap:pretty}
+.ms-legend::before,.ms-face[data-id=activity]::before,.ms[data-story=activity] small::before {
+  content:"";flex:none;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px #092d2b70;
+  background:center/50% 56% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 9'%3E%3Cpath fill='%230f1420' d='M1 0L8 4.5 1 9Z'/%3E%3C/svg%3E") #6ef1cd
+}
+
+/* Nico's postcards. Keep the disclosure, five trips and exit in native
+   tab order, sharing the paper, rules and scrolling surface of Pause. */
+#ui .ms-menu {font:560 15px/1.26 var(--type);letter-spacing:-.012em}
+#ui .ms-menu p {padding:0 4px 8px}
+.ms-intro {display:flex;align-items:baseline;gap:12px}
+.ms-score {flex:none;white-space:nowrap;color:var(--brick,var(--gold));font-weight:770}
+#ui .pause .menu > details.ms-menu > button[type] {
+  display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding-inline:4px 8px;
+  border:0;border-top:1px dashed var(--rule,#fff5);border-radius:0
+}
+#ui .pause .menu > .ms-menu > button:not(:last-child)::after {
+  content:"";width:8px;height:8px;flex:none;margin-left:auto;
+  border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)
+}
+.ms-stamp {position:relative;flex:none;width:35px;transform:rotate(-4deg)}
+.ms-menu button:nth-of-type(even) .ms-stamp {transform:rotate(4deg)}
+.ms-stamp svg,.ms-face svg {width:100%;border-radius:50%;overflow:hidden}
+.ms-done .ms-stamp::after {
+  content:"✓";position:absolute;bottom:-2px;right:-4px;display:grid;place-items:center;
+  width:17px;height:17px;border-radius:50%;color:#f7f0db;background:#092d2b;
+  font:800 12px/1 var(--type);box-shadow:0 0 0 2px #f7f0db
+}
+.ms-menu button span {min-width:0}
+.ms-menu button strong {display:block;font:790 16px/1.13 var(--type);letter-spacing:-.022em}
+.ms-menu button small {display:block;margin-top:2px;font:560 13px/1.2 var(--type);color:var(--muted,inherit)}
+#ui .pause .menu .ms-menu button.ms-resume small,
+#ui .pause .menu .ms-menu button:last-child {color:var(--brick,var(--gold));font-weight:800}
+@media(hover:hover) {
+  #ui .pause .menu .ms-menu button:hover {background:#ffc6473b}
+}
+
+/* A punched ticket. The portrait and the perforation share a single stub.
+   The HUD owns the safe area, radar, View and Pause reservations. */
+.ms {
+  --paper:#f7f0db;--ink:#153334;--deep:#092d2b;--brick:#b03621;--amber:#ffc647;
+  position:absolute;inset:0;color:var(--ink);font:550 15px/1.17 var(--type);letter-spacing:-.012em
+}
+.ms-ticket {
+  position:absolute;container-type:inline-size;width:418px;
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;
+  background:var(--paper);border-radius:4px;overflow:hidden;
+  mask:radial-gradient(circle at left,transparent 3px,#000 4px) left/51% 100% no-repeat,
+       radial-gradient(circle at right,transparent 3px,#000 4px) right/51% 100% no-repeat
+}
+.ms-face {
+  grid-area:1/1/3/2;align-self:stretch;display:grid;place-items:center;
+  width:67px;background:var(--deep);border-right:2px dashed var(--paper)
+}
+.ms-face svg {width:46px}
+.ms-face[data-id=activity]::before {width:36px;height:36px}
+.ms-copy {grid-area:1/2;min-width:0;padding:10px 10px 10px 12px}
+.ms-copy small {display:block;font-weight:760;font-size:13px;color:var(--brick)}
+.ms-copy strong {display:block;font-size:20px;font-weight:835;letter-spacing:-.033em;line-height:1.08;margin-top:2px;text-wrap:balance}
+.ms-help {margin-top:3px;font-size:15px;text-wrap:pretty}
+.ms-ticket .ms-legend {
+  grid-area:2/2/3/-1;margin-inline:12px;padding:6px 0 8px;border-top:1px dashed #15333450;
+  font-size:14px;color:#365450
+}
+#ui .ms-act,#ui .ms-stop {
+  display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;
+  border-radius:3px;padding:7px 10px;touch-action:manipulation;
+  color:var(--deep);font:770 16px/1.1 var(--type);letter-spacing:-.015em
+}
+#ui .ms-act {grid-area:1/3;gap:7px;background:var(--amber)}
+#ui .ms-act kbd {
+  color:var(--deep);background:none;border:1px solid #092d2b6b;border-bottom-width:2px;
+  font:680 12px/1 var(--type);padding:3px 4px;border-radius:3px
+}
+#ui .ms-ticket:has(.ms-stop[hidden]) .ms-act {margin-right:10px}
+#ui .ms-stop {grid-area:1/4;margin-left:4px;padding-inline:8px;font-size:25px;font-weight:560}
+#ui .ms[data-state=failed] .ms-stop {font-size:15px;font-weight:710;color:var(--brick)}
+#ui .ms :is(.ms-act,.ms-stop):focus-visible {outline:3px solid var(--deep);outline-offset:-4px}
+#ui .ms-act:active {background:#ffd97d}
+@media(hover:hover) {
+  #ui .ms-act:hover {background:#ffd97d}
+  #ui .ms-stop:hover {background:#15333417}
+}
+.ms[data-state=opening] {background:linear-gradient(#092d2b36,transparent 25%,transparent 72%,#092d2b55)}
+.ms[data-state=failed] .ms-face {background:var(--brick)}
+.ms[data-state=won] .ms-face {background:var(--amber)}
+#ui.fingers .ms-act kbd {display:none}
+#ui .hud:has(.ms[data-state=opening]:not([hidden])) > :is(.dash,.thumbs,.ghost) {visibility:hidden}
+#ui .hud:has(.ms[data-state=opening]:not([hidden])) .dock {z-index:1}
+
+/* Compact only when the space left between the actual HUD controls calls
+   for it. Keep the two touch targets on one line even at 320px. */
+@container (max-width:370px) {
+  .ms-face,#ui .ms-ticket .ms-act kbd {display:none}
+  .ms[data-story=activity] small::before {display:inline-block;vertical-align:-3px;margin-right:5px}
+  .ms-copy {padding:8px 8px 8px 12px}
+  #ui .ms-ticket .ms-act {margin-block:6px}
+  .ms-copy strong {font-size:17px}
+  .ms-help {font-size:14px}
+  .ms-ticket .ms-legend {font-size:13px}
+  #ui .ms-ticket .ms-act {font-size:15px;padding-inline:8px}
+}
+@container (max-width:274px) {
+  .ms-copy {padding:7px 6px 7px 10px}
+  .ms-copy small {font-size:12px}
+  .ms-copy strong {font-size:15px}
+  .ms-help {font-size:13px}
+  .ms-ticket .ms-legend {margin-inline:10px;gap:5px;font-size:12px;padding:5px 0 6px}
+  #ui .ms-ticket .ms-act {font-size:14px;padding-inline:7px;max-width:81px}
+  #ui .ms-ticket .ms-stop {padding-inline:5px}
+}
+
+/* One subtitle lane. A discovery can be queued behind a spoken line and
+   will resume in the same position when the speaker finishes. */
+#ui .hud:has(.ms:not([hidden])) .notice:is([data-kind=dialogue],[data-kind=discovery],[data-kind=reward]) {
+  color:#ffc647;background:#092d2bf5;border-radius:4px;box-shadow:0 2px 7px #03171626;
+  font:680 15px/1.22 var(--type);letter-spacing:-.01em;padding:9px 14px
+}
+#ui .hud:has(.ms:not([hidden])) .notice[data-kind=dialogue] {
+  font-weight:560;font-size:17px;color:#fff8e8;border-left:4px solid #ffc647
+}
+.ms-frame {
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(31vw,36vh);height:min(24vw,30vh);
+  border:2px solid #fff8e8;border-radius:3px;box-shadow:0 0 4px #092d2b99,inset 0 0 4px #092d2b99
+}
+.ms-frame i {position:absolute;top:100%;left:0;width:100%;height:5px;background:var(--amber);transform-origin:left}
+.ms-frame span {
+  position:absolute;left:50%;bottom:100%;transform:translate(-50%,-7px);background:var(--deep);
+  color:var(--amber);padding:4px 10px;border-radius:3px;font-size:18px;font-weight:750;white-space:nowrap
+}
+.ms-pour {position:absolute;top:49%;left:50%;transform:translate(-50%,-50%);padding:16px;width:min(320px,65vw);background:var(--deep);border-radius:4px}
+.ms-track {height:22px;position:relative;background:#54736c;border-radius:2px}
+.ms-track i,.ms-track b {position:absolute;height:100%;transform:translateX(-50%);left:50%;background:var(--amber)}
+.ms-track b {width:6px;height:36px;top:-7px;background:#fff8e8;box-shadow:0 0 0 2px var(--deep)}
+.ms-flash {position:absolute;inset:0;background:white;opacity:0}
+
+/* The shared objective replaces the ticket during play. Leave one slot
+   for Pause, plus the exact width of the optional action and its gutter. */
+#ui .hud:has(.ms[data-state=play]:not([hidden])) > .objective {
+  --map:150px;--action:0px;left:calc(var(--left) + var(--map));display:block;
+  max-width:min(490px,100% - var(--left) - var(--right) - var(--map) - 56px - var(--action));
+  padding:9px 13px;border-radius:4px;border-left:4px solid #ffc647;background:#092d2bf5;color:#fff8e8;
+  font:670 17px/1.22 var(--type);letter-spacing:-.015em;white-space:pre-line;font-variant-numeric:tabular-nums
+}
+#ui .hud:has(.ms[data-state=play]:not([hidden])) > .objective::first-line {color:#ffc647;font-size:15px;font-weight:770}
+#ui .hud:has(.ms.urgent:not([hidden])) > .objective {border-left-color:#ff9378}
+#ui .hud:has(.ms.urgent:not([hidden])) > .objective::first-line {color:#ffac95}
+#ui .hud:has(.ms[data-state=play]:not([hidden]) > .ms-act:not([hidden])) > .objective {--action:152px}
+#ui .ms > .ms-act {position:absolute;top:var(--top);right:calc(var(--right) + 56px);max-width:144px}
+#ui.fingers .hud:has(.ms[data-state=play]:not([hidden])) > .objective {--map:96px;padding:7px 10px;font-size:15px}
+#ui.fingers .hud:has(.ms[data-state=play]:not([hidden]) > .ms-act:not([hidden])) > .objective {--action:85px}
+#ui.fingers .ms > .ms-act {max-width:77px;padding-inline:7px;font-size:14px}
+@media(orientation:portrait),(max-width:710px) {
+  .ms-frame {width:42vw;height:18vh}
+  .ms-pour {top:51%;width:min(65vw,300px)}
+  #ui .hud:has(.ms:not([hidden])) .notice[data-kind=dialogue] {font-size:15px;padding:8px 11px}
+}
+@media(max-width:710px) and (orientation:portrait) {
+  #ui .hud:has(.ms:not([hidden])) > .objective {--map:0px!important;font-size:15px}
+  #ui .hud:has(.ms[data-state=play]:not([hidden])) > .objective::first-line {font-size:13px}
+  #ui .hud .ms:not([hidden]) .ms-ticket {left:var(--left);max-width:calc(100% - var(--left) - var(--right) - 54px)}
+  #ui .hud:has(.ms:not([hidden])) > .corner {top:calc(var(--top) + 155px)}
+  #ui .ms-act kbd {display:none}
+  #ui:not(.fingers) .hud:has(.ms[data-state=play]:not([hidden]) > .ms-act:not([hidden])) > .objective {--action:85px}
+  #ui .ms > .ms-act {max-width:77px;padding-inline:7px;font-size:14px}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  .ms-frame {width:22vw;height:21vh;top:52%}
+  .ms-frame span {font-size:15px}
+  .ms-pour {width:35vw;top:49%;padding-block:12px}
+  #ui .hud:has(.ms:not([hidden])) .dock {bottom:var(--bottom)}
+  #ui .hud:has(.ms:not([hidden])) .notice[data-kind] {font-size:14px;padding:6px 9px}
+  #ui.fingers[data-mode=walk] .hud:has(.ms:not([hidden])) .dock {
+    right:calc(var(--right) + 174px);max-width:min(500px,100% - var(--left) - var(--right) - 306px)
+  }
+  #ui.fingers[data-mode] .hud:has(.ms[data-state=opening]:not([hidden])) .dock {
+    left:var(--left);right:var(--right);max-width:min(500px,100% - var(--left) - var(--right))
+  }
+}

@@ -1,0 +1,46 @@
+#ui .visits-menu p {
+  margin:0 14px 6px; color:#c6cddd; font-size:16px; line-height:1.25
+}
+#ui .pause .menu .visits-menu button.item {
+  width:100%; padding-inline:14px; font-size:18px; line-height:1.15
+}
+#ui .visits-menu button::after {
+  content:""; width:7px; height:7px; flex:none; margin-right:3px;
+  border:solid var(--gold); border-width:2px 2px 0 0; transform:rotate(45deg)
+}
+
+/* Keep Pause laid out, including its scroll position and closed sections. */
+#ui:has(> .visits-host[open]) > :not(.visits-host) { visibility:hidden!important }
+#ui .visits-host {
+  position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;
+  margin:0; padding:0; border:0; background:transparent; overflow:hidden;
+  color:var(--cream); font:inherit; pointer-events:auto; touch-action:none
+}
+.visits-host::backdrop { background:transparent }
+.visits-controls { position:absolute; inset:0; z-index:0; touch-action:none; pointer-events:auto }
+.visits-bar {
+  position:absolute; inset:0 0 auto; z-index:2; display:flex; align-items:center; gap:14px;
+  padding:calc(9px + var(--t)) calc(12px + var(--r)) 9px calc(12px + var(--l));
+  background:linear-gradient(#0b101df5,#101726e8); color:white; box-shadow:0 1px 0 #ffffff30
+}
+.visits-bar h2 {
+  font-size:clamp(18px,3.6vw,22px); font-weight:600; line-height:22px;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere
+}
+#ui .visits-back, #ui .visits-retry {
+  display:flex; align-items:center; justify-content:center; gap:6px; flex:none; min-height:44px;
+  border-radius:11px; font-size:18px; font-weight:600; padding:0 14px 0 9px;
+  background:#ffffff17; box-shadow:inset 0 0 0 1px #ffffff30
+}
+.visits-back svg {
+  width:21px; height:21px; fill:none; stroke:var(--gold); stroke-linecap:round; stroke-linejoin:round; stroke-width:2.5
+}
+#ui .visits-back:hover { background:#ffffff30 }
+.visits-status {
+  position:absolute; inset:0; z-index:1; display:grid; justify-items:center; align-content:center;
+  gap:18px; text-align:center; font-size:24px; font-weight:600; background:#151b2a;
+  padding:calc(62px + var(--t)) calc(20px + var(--r)) var(--b) calc(20px + var(--l))
+}
+#ui .visits-retry { padding-inline:24px; color:var(--ink); background:var(--gold) }
+#ui .visits-retry:hover { background:var(--cream) }
+#ui :is(.visits-back,.visits-retry):active { background:var(--pink); color:white }

@@ -1,0 +1,42 @@
+/* Leave genuine window glass, central silhouettes and the entire exposed
+   frame clear. Alternate the print and caption on landscape displays. */
+.mo-live[data-visita=finish][data-stage=mirror] .mo-caption {max-width:min(36vw,365px)}
+.mo-live[data-visita=finish] .mo-easel {background:#041424b0}
+.mo-live[data-visita=finish] .mo-card {
+  border:clamp(5px,.85vmin,9px) solid #fff8df;border-bottom-width:clamp(13px,3.3vmin,29px);
+  transform:rotate(-1.8deg);box-shadow:0 7px 16px #0006
+}
+#ui .mo-live[data-visita=finish] .mo-card img {
+  width:auto;height:auto;object-fit:contain;max-width:59vw;max-height:58vh
+}
+@media(orientation:landscape) {
+  .mo-live[data-visita=finish]:not([data-stage=mirror]) .mo-caption {max-width:28vw}
+  .mo-live[data-visita=finish] .mo-easel {padding:0 0 8vh 27vw}
+  .mo-live[data-visita=finish][data-stage=mirror] .mo-bottom {flex-direction:row;flex-wrap:wrap;gap:8px 17px}
+  .mo-live[data-visita=finish][data-stage=mirror] .mo-hint {flex-basis:100%;max-width:fit-content}
+}
+@media(orientation:portrait) {
+  .mo-live[data-visita=finish][data-stage=mirror] .mo-caption {max-width:calc(100% - 94px);padding:8px 10px}
+  .mo-live[data-visita=finish] .mo-easel {padding-top:4vh}
+  #ui .mo-live[data-visita=finish] .mo-card img {max-width:84vw;max-height:49vh}
+  #ui .mo-live[data-visita=finish] .mo-buttons button {padding-inline:8px}
+}
+@media(max-height:660px) and (orientation:portrait) {
+  .mo-live[data-visita=finish] .mo-caption strong {font-size:18px}
+  #ui .mo-live[data-visita=finish] .mo-caption p {font-size:16px;margin-top:3px}
+  .mo-live[data-visita=finish] .mo-caption span {display:none}
+  .mo-live[data-visita=finish] .mo-bottom {gap:5px;bottom:calc(var(--b) + 6px)}
+  #ui .mo-live[data-visita=finish] .mo-card img {max-width:76vw;max-height:43vh}
+}
+@media(max-height:540px) and (orientation:landscape) {
+  .mo-live[data-visita=finish] .mo-bottom {gap:5px;bottom:calc(var(--b) + 6px)}
+  .mo-live[data-visita=finish] .mo-caption {padding:7px 10px}
+  .mo-live[data-visita=finish] .mo-caption span {display:none}
+  .mo-live[data-visita=finish] .mo-hint {padding:5px 10px;font-size:16px}
+  .mo-live[data-visita=finish][data-stage=mirror] .mo-bottom {column-gap:7px}
+  .mo-live[data-visita=finish][data-stage=mirror] .mo-hint {position:absolute;left:1%;bottom:49px;max-width:28vw}
+  .mo-live[data-visita=finish]:not([data-stage=mirror]) .mo-bottom {flex-direction:row}
+  .mo-live[data-visita=finish] .mo-feedback {position:absolute;right:1%;bottom:49px;width:25vw;font-size:15px}
+  #ui .mo-live[data-visita=finish] .mo-card img {max-width:55vw;max-height:55vh}
+  #ui .mo-live[data-visita=finish] .mo-caption p {font-size:16px;line-height:1.12}
+}

@@ -1,0 +1,20 @@
+/* A sliver of cab checkerboard marks Lola's conversation. The knot
+   itself and the ink on the cloth stay visible between the controls. */
+#ui .mo-live[data-mono]:not([data-stage=cab])>.mo-caption {
+  border-radius:2px;
+  border-left:5px solid #df506e
+}
+.mo-live[data-mono] .mo-caption>span {color:#963347}
+#ui .mo-live[data-mono] .mo-select button[aria-pressed=true] {background:#ffb7c9;color:#191d2a}
+#ui .mo-live[data-stage=rm-cabs] button[data-mo=left],
+#ui .mo-live[data-stage=rm-cabs] button[data-mo=right] {font-size:24px;line-height:1;width:60px;padding-inline:3px}
+@media(orientation:landscape) and (max-height:430px) {
+  #ui .mo-live[data-mono]>.mo-caption {max-width:min(38vw,281px);padding:7px 10px;gap:3px 7px}
+  #ui .mo-live[data-mono]>.mo-caption p {font-size:13px}
+  #ui .mo-live[data-mono]>.mo-caption strong {font-size:15px}
+  #ui .mo-live[data-mono]>.mo-caption span {font-size:13px}
+  #ui .mo-live[data-stage=rm-choice] .mo-bottom {
+    align-items:flex-end;right:calc(var(--r) + var(--edge))
+  }
+  #ui .mo-live[data-stage=rm-choice] .mo-choices {flex-direction:column}
+}

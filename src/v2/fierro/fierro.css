@@ -1,0 +1,174 @@
+/* Fierro viejo. Loaded with the mission, never with the city. */
+.fv { position:absolute; inset:0; color:var(--cream); font-family:"Barlow Condensed",sans-serif; pointer-events:none }
+.fv[hidden] { display:none }
+#ui.fv-on .hud > .badge, #ui.fv-on .hud > .objective { display:none }
+#ui.fv-on .bar > :not(.pauseb), #ui.fv-on .dash .garageb, #ui.fv-on .dash .exit, #ui.fv-on .dock .pill { display:none!important }
+#ui.fv-on .dock .notice[data-kind=hint] { display:none }
+#ui.fv-on:is(.fingers) .cdmx-radar { width:112px; height:112px }
+#ui.fv-on:is(.fingers) .corner:has(> .cdmx-radar) { width:124px }
+@media (pointer:coarse) { #ui.fv-on .cdmx-radar { width:112px; height:112px } }
+
+.fv-top { position:absolute; top:calc(var(--gap) + var(--t)); left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:14px;
+  padding:7px 16px 8px; border-radius:14px; background:var(--glass); box-shadow:inset 0 0 0 1px #ffffff26, 0 4px 14px #080d1944; white-space:nowrap }
+.fv-time { font-size:40px; line-height:1; font-variant-numeric:tabular-nums; min-width:2.2em; text-align:center; color:var(--gold) }
+.fv-time.low { color:#ff6a5c; animation:fv-beat 1s steps(2,jump-none) infinite }
+@keyframes fv-beat { 50% { opacity:.55 } }
+.fv-score { display:flex; flex-direction:column; line-height:1.05; border-left:1px solid #ffffff30; padding-left:14px }
+.fv-score strong { font-size:29px; font-variant-numeric:tabular-nums }
+.fv-score small { font-size:15px; color:#c9d0de }
+.fv-chain { display:flex; flex-direction:column; gap:4px; min-width:62px; border-left:1px solid #ffffff30; padding-left:14px }
+.fv-chain[hidden] { display:none }
+.fv-chain b { font-size:24px; line-height:1; color:var(--gold) }
+.fv-chain.hot b { color:#ff91c6 }
+.fv-chain i { display:block; height:5px; border-radius:3px; background:#ffffff2b; overflow:hidden }
+.fv-chain u { display:block; height:100%; background:var(--gold); transform-origin:left; text-decoration:none }
+.fv-chain.hot u { background:#ff91c6 }
+
+.fv-pick { position:absolute; left:50%; top:62%; transform:translate(-50%,-50%); display:flex; align-items:center; gap:10px; padding:6px 14px 6px 6px;
+  border-radius:30px; background:var(--glass); font-size:22px; font-weight:600 }
+.fv-pick[hidden] { display:none }
+.fv-pick i { --p:0%; width:38px; height:38px; border-radius:50%; background:conic-gradient(var(--gold) var(--p), #ffffff26 0); -webkit-mask:radial-gradient(circle, #0000 52%, #000 54%); mask:radial-gradient(circle, #0000 52%, #000 54%) }
+
+.fv-pops { position:absolute; left:50%; top:34%; width:0 }
+.fv-pops b { position:absolute; left:0; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; font-size:46px; line-height:.95; color:var(--gold);
+  text-shadow:0 2px 0 #0f1420, 0 0 14px #0f1420; white-space:nowrap; animation:fv-pop 1.5s cubic-bezier(.2,.8,.3,1) forwards }
+.fv-pops b.hot { color:#ff91c6 }
+.fv-pops small { font-size:21px; color:var(--cream) }
+@keyframes fv-pop { 0% { opacity:0; transform:translate(-50%,24px) scale(.6) } 14% { opacity:1; transform:translate(-50%,0) scale(1.12) } 26% { transform:translate(-50%,0) scale(1) } 75% { opacity:1 } 100% { opacity:0; transform:translate(-50%,-46px) scale(1) } }
+
+.fv-say { position:absolute; left:50%; bottom:calc(var(--gap) + var(--b) + 96px); transform:translateX(-50%); max-width:min(560px,82vw); padding:8px 16px; border-radius:14px;
+  background:var(--glass); font-size:21px; line-height:1.15; text-align:center; box-shadow:inset 0 0 0 1px #ffffff22 }
+.fv-say[hidden] { display:none }
+.fv-say b { color:var(--gold); margin-right:8px }
+.fv-say b:empty { display:none }
+
+.fv-count { position:absolute; left:50%; top:40%; transform:translate(-50%,-50%); font-size:min(34vw,210px); font-weight:700; line-height:1; color:var(--gold);
+  text-shadow:0 5px 0 #0f1420, 0 0 30px #0f142099; white-space:nowrap }
+.fv-count[hidden] { display:none }
+.fv-count.go { animation:fv-count .9s cubic-bezier(.2,.9,.3,1) both }
+@keyframes fv-count { 0% { transform:translate(-50%,-50%) scale(1.7); opacity:0 } 25% { transform:translate(-50%,-50%) scale(1); opacity:1 } 80% { opacity:1 } 100% { opacity:.2 } }
+
+.fv-tools { position:absolute; left:calc(var(--gap) + var(--l)); top:calc(var(--gap) + var(--t)); display:flex; flex-direction:column; gap:8px; pointer-events:auto }
+#ui .fv-tools button, #ui .fv-card button { font:600 18px "Barlow Condensed",sans-serif; color:var(--cream); background:var(--glass); border:0; border-radius:11px; padding:9px 13px;
+  box-shadow:inset 0 0 0 1px #ffffff30; cursor:pointer; touch-action:manipulation }
+#ui .fv-tools button:disabled { opacity:.45 }
+.fv-horn[data-level="2"] { color:#aab3c8 }
+.fv:not([data-state=run]) :is(.fv-tools, .fv-pick, .fv-say) { display:none }
+.fv[data-state=card] :is(.fv-top, .fv-count), .fv[data-state=load] .fv-top { display:none }
+/* Phone: the radar is bigger during a run, so the speed box moves down and the buttons go under it. */
+#ui.fv-on.fingers .dash { top:calc(var(--top) + 122px) }
+#ui.fingers .fv-tools, .fv-touch .fv-tools { top:calc(var(--gap) + var(--t) + 172px); flex-direction:column }
+#ui.fingers .fv-tools button, #ui .fv-touch .fv-tools button { font-size:15px; padding:8px 10px }
+#ui.fingers .fv-top, .fv-touch .fv-top { left:auto; right:calc(var(--gap) + var(--r) + 58px); transform:none; gap:9px; padding:6px 11px 7px }
+#ui.fingers .fv-time, .fv-touch .fv-time { font-size:33px }
+#ui.fingers .fv-score strong, .fv-touch .fv-score strong { font-size:23px }
+#ui.fingers .fv-score small, .fv-touch .fv-score small { font-size:13px }
+#ui.fingers .fv-score, #ui.fingers .fv-chain, .fv-touch .fv-score, .fv-touch .fv-chain { padding-left:9px }
+#ui.fingers .fv-chain, .fv-touch .fv-chain { position:absolute; right:0; top:calc(100% + 6px); flex-direction:row; align-items:center; padding:5px 10px; border:0; border-radius:10px; background:var(--glass); min-width:96px }
+#ui.fingers .fv-chain i, .fv-touch .fv-chain i { flex:1 }
+#ui.fingers .fv-say, .fv-touch .fv-say { bottom:auto; top:calc(var(--gap) + var(--t) + 270px); font-size:18px }
+/* Phone held sideways: the two buttons sit in a row beside the radar, away from the steering thumb. */
+@media (orientation:landscape) {
+  #ui.fingers .fv-say, .fv-touch .fv-say { top:calc(var(--gap) + var(--t) + 64px); max-width:44vw }
+  #ui.fingers .fv-tools, .fv-touch .fv-tools { top:calc(var(--gap) + var(--t)); left:calc(var(--gap) + var(--l) + 132px); flex-direction:row }
+}
+#ui.fingers .fv-pops b, .fv-touch .fv-pops b { font-size:38px }
+/* Upright phone: the points pop under the neighbour's words, not behind them. */
+@media (orientation:portrait) { #ui.fingers .fv-pops, .fv-touch .fv-pops { top:49% } }
+/* Leave room for the 112px radar, Pause and the longest load label. */
+@media (orientation:portrait) and (max-width:400px) {
+  #ui .fv-touch .fv-top { flex-direction:column; gap:3px; padding:6px 9px; min-width:106px }
+  #ui .fv-touch .fv-score { align-items:center; padding:0; border:0 }
+}
+@media (orientation:portrait) and (max-height:700px) {
+  #ui .fv-touch .fv-say { left:calc(var(--left) + 140px); right:var(--right); top:calc(var(--top) + 172px); transform:none; padding:7px 9px; font-size:16px }
+}
+@media (orientation:landscape) and (max-width:660px) {
+  #ui .fv-touch .fv-tools { flex-direction:column }
+  #ui .fv-touch .fv-say { top:calc(var(--top) + 91px); max-width:40vw; padding:6px 9px; font-size:16px }
+  #ui .fv-touch .fv-pops { top:57% }
+}
+
+.fv-pins { position:absolute; inset:0; z-index:2; pointer-events:none }
+.fv-pins i { position:absolute; width:15%; aspect-ratio:1; transform:translate(-50%,-50%); display:grid; place-items:center; border-radius:50%; font:700 10px/1 sans-serif; font-style:normal;
+  color:#0f1420; background:var(--cream); box-shadow:0 0 0 1.5px #0f1420, 0 1px 3px #000 }
+.fv-pins i[hidden] { display:none }
+.fv-pins i.far { width:10%; font-size:0; opacity:.9 }
+.fv-pins i.mid, .fv-legend i.mid { background:#8fd3c8 }
+.fv-pins i.hi, .fv-legend i.hi { background:var(--gold) }
+.fv-pins i.top, .fv-legend i.top { background:#ff91c6 }
+
+.fv-card { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(520px,calc(100vw - 24px)); max-height:calc(100dvh - 24px - var(--t) - var(--b)); overflow:auto;
+  touch-action:pan-y; overscroll-behavior:contain; overflow-wrap:anywhere;
+  padding:20px 22px; border-radius:18px; background:rgba(13,17,28,.95); box-shadow:inset 0 0 0 1px #ffffff26, 0 14px 44px #000a; pointer-events:auto; font-size:19px; line-height:1.25 }
+.fv-card[hidden] { display:none }
+.fv-card > small { color:var(--gold); font-size:16px; font-weight:600; letter-spacing:.08em; text-transform:uppercase }
+.fv-card h2 { margin:2px 0 8px; font-size:40px; line-height:1 }
+.fv-card p { margin:0 0 8px }
+.fv-card .fv-note { color:#c9d0de; font-size:17px }
+.fv-card .fv-board:empty { display:none }
+#ui .fv-card input { width:100%; box-sizing:border-box; margin:4px 0 12px; padding:10px 12px; border-radius:11px; border:1px solid #ffffff40; background:#ffffff12; color:var(--cream); font:500 19px "Barlow Condensed",sans-serif }
+.fv-who small { display:block; margin:-8px 0 10px; color:#c9d0de; font-size:15px }
+.fv-best[hidden] { display:none }
+.fv-best small { color:var(--gold); font-size:14px; font-weight:600; letter-spacing:.08em; text-transform:uppercase }
+.fv-buttons { display:flex; flex-wrap:wrap; gap:9px; margin-top:6px }
+#ui .fv-buttons button { flex:1 1 auto; font-size:20px; padding:11px 14px }
+#ui .fv-buttons .main { background:var(--pink); box-shadow:none; flex-basis:100% }
+#ui .fv-buttons .quiet { background:none; color:#c9d0de }
+#ui .fv-buttons button:disabled { opacity:.4 }
+#ui .fv-card button:focus-visible, #ui .fv-tools button:focus-visible, #ui .fv-card input:focus-visible { outline:3px solid var(--gold); outline-offset:2px }
+.fv-legend { display:flex; flex-wrap:wrap; gap:6px 12px; font-size:16px; color:#e3e8f2 }
+.fv-legend span { display:inline-flex; align-items:center; gap:5px }
+.fv-legend i { display:inline-grid; place-items:center; width:19px; height:19px; border-radius:50%; background:var(--cream); color:#0f1420; font:700 11px/1 sans-serif; font-style:normal }
+.fv-pile { display:block; width:100%; aspect-ratio:16/10; object-fit:cover; border-radius:12px; margin:4px 0 10px; background:#0f1420 }
+.fv-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(82px,1fr)); gap:8px; margin-bottom:10px }
+.fv-stats div { display:flex; flex-direction:column; padding:7px 9px; border-radius:11px; background:#ffffff10 }
+.fv-stats b { font-size:26px; line-height:1; color:var(--gold); font-variant-numeric:tabular-nums }
+.fv-stats small { font-size:14px; color:#c9d0de }
+.fv-table { list-style:none; counter-reset:fv-place; margin:0 0 8px; padding:0; font-size:17px }
+.fv-table[hidden] { display:none }
+.fv-table li { display:flex; gap:8px; padding:3px 8px; border-radius:7px; counter-increment:fv-place }
+.fv-table li::before { content:counter(fv-place) "."; color:#aab3c8; min-width:1.4em }
+.fv-table li span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.fv-table li.me { background:#c5006b55 }
+/* A phone held sideways: the card is wide and low, and its buttons stay in sight while the rest scrolls. */
+@media (max-height:520px) {
+  .fv-card { width:min(700px,calc(100vw - 24px)); font-size:17px; padding:14px 16px 0; scroll-padding-bottom:64px }
+  .fv-card h2 { font-size:30px; margin-bottom:5px }
+  .fv-card p { margin-bottom:5px }
+  .fv-row { display:flex; gap:16px; align-items:flex-start }
+  .fv-row > * { flex:1 1 0; min-width:0 }
+  #ui .fv-row input { margin-top:0 }
+  .fv-buttons { position:sticky; bottom:0; flex-wrap:nowrap; margin:6px -16px 0; padding:8px 16px 12px; background:rgb(13,17,28) }
+  #ui .fv-buttons .main { flex-basis:auto }
+  #ui .fv-buttons button { font-size:18px; padding:9px 12px }
+  .fv-card[data-kind=end]:has(.fv-pile) { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); column-gap:14px; align-content:start }
+  .fv-card[data-kind=end]:has(.fv-pile) > * { grid-column:2 }
+  .fv-card[data-kind=end]:has(.fv-pile) > :is(small, h2, .fv-buttons) { grid-column:1 / -1 }
+  .fv-card[data-kind=end]:has(.fv-pile) > .fv-pile { grid-column:1; grid-row:3 / span 7; aspect-ratio:auto; width:100%; height:100%; min-height:140px; margin:0 0 6px }
+}
+/* Keep the nickname disclosure beside its field on the shortest screens. */
+@media (max-width:380px) and (orientation:portrait), (max-height:360px) and (orientation:landscape) {
+  .fv-card { font-size:16px; line-height:1.15; padding-top:10px }
+  .fv-card h2 { font-size:28px }
+  .fv-card .fv-note,.fv-table { font-size:16px }
+  .fv-legend { font-size:15px; gap:4px 7px }
+  .fv-table li { padding:2px 6px }
+  .fv-table { margin-bottom:4px }
+  #ui .fv-card input { padding:6px 10px; margin:0 0 10px }
+  #ui .fv-buttons button { font-size:18px; padding:9px 10px }
+}
+@media (max-width:380px) and (orientation:portrait) {
+  .fv-card { padding:12px 16px }
+  .fv-stats { gap:6px }
+  .fv-stats div { padding:6px }
+  .fv-stats b { font-size:23px }
+}
+@media (min-width:500px) and (max-height:360px) {
+  .fv-card[data-kind=start] > small { float:right; margin-top:5px }
+  .fv-row { margin-top:6px }
+  .fv-card[data-kind=start] .fv-buttons { padding-block:7px 8px }
+}
+@media (prefers-reduced-motion:reduce) { .fv-pops b, .fv-count.go, .fv-time.low { animation-duration:.01s } }
+/* A card is up: thumbs and pedals wait behind it. */
+#ui:has(.fv:not([hidden])[data-state=card]) :is(.thumbs, .stick, .ghost) { visibility:hidden }

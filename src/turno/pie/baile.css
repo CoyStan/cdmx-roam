@@ -1,0 +1,45 @@
+#ui .mo-live[data-pie] button.pie-on {background:var(--sun);color:#112630;box-shadow:0 0 0 4px #112630,0 3px 11px #0005}
+#ui .mo-live[data-pie] button.pie-next {box-shadow:inset 0 0 0 2px #ffda64b2}
+#ui .mo-live[data-pie] button.pie-on kbd {color:#152838;background:#a56a002c;opacity:1}
+#ui .mo-live[data-stage=rhythm] .mo-choices {gap:12px}
+#ui .mo-live[data-stage=rhythm] .mo-choices button {min-width:72px;min-height:61px;font-size:31px}
+.mo-live[data-stage=rhythm] .mo-bottom {gap:13px}
+.mo-live[data-stage=rhythm] .mo-buttons {position:absolute;right:1%;bottom:0}
+.pie-meter {
+  position:relative;overflow:hidden;min-width:228px;border-radius:11px 11px 3px 3px;padding:9px 16px 13px;
+  display:flex;justify-content:space-between;align-items:center;gap:16px;background:var(--ink);color:var(--paper);
+  font-size:21px;font-weight:600;box-shadow:0 2px 10px #09192725
+}
+.pie-meter i {position:absolute;bottom:0;left:0;right:0;height:5px;transform-origin:left;background:var(--sun)}
+.pie-meter strong {font:var(--face);color:var(--mint)}
+@media (prefers-reduced-motion:reduce) {.pie-meter i {display:none}}
+@media(orientation:portrait) {
+  .mo-live[data-stage=rhythm] .mo-buttons {position:static}
+  #ui .mo-live[data-stage=rhythm] .mo-choices button {min-width:57px;font-size:29px}
+  #ui .mo-live[data-stage=duet] .mo-buttons {gap:5px}
+}
+@media(orientation:landscape) {
+ .mo-live[data-stage=foro] .mo-hint {position:absolute;left:1%;bottom:57px;max-width:24vw}
+ .mo-live[data-stage=foro] .mo-feedback {position:absolute;left:1%;bottom:0;max-width:24vw}
+}
+@media(max-height:540px) and (orientation:landscape) {
+  .mo-live[data-stage=rhythm] .mo-buttons {bottom:56px;flex-direction:column}
+  .mo-live[data-stage=rhythm] .pie-meter {position:absolute;left:1%;bottom:52px;min-width:22vw;padding:7px 9px 10px;
+    font-size:17px;gap:5px;flex-direction:column}
+  #ui .mo-live[data-stage=rhythm] .mo-choices button {min-width:58px;min-height:46px;font-size:25px}
+  #ui .mo-live[data-stage=foro] .mo-feedback {left:auto;right:1%}
+}
+@media(max-width:735px) and (orientation:landscape) {
+  #ui .mo-live[data-stage=rhythm] .mo-choices {gap:8px}
+  .mo-live[data-stage=rhythm] .mo-buttons {bottom:54px;flex-direction:column}
+  #ui .mo-live[data-stage=foro] .mo-buttons {margin-left:12vw}
+}
+@media(max-height:656px) and (orientation:portrait) {
+  #ui .mo-live[data-stage=rhythm] .mo-choices {gap:10px}
+  #ui .mo-live[data-stage=rhythm] .mo-choices button {min-width:48px;min-height:48px}
+  .mo-live[data-stage=rhythm] .mo-bottom {gap:7px}
+  .mo-live[data-stage=rhythm] .pie-meter {font-size:18px;padding:5px 10px 8px}
+}
+/* The score is the only feedback for a completed dance. Keep it in the
+   short landscape layout, even when the other location tags collapse. */
+.mo-live[data-pie=baile][data-stage=pose] .mo-caption span {display:block}

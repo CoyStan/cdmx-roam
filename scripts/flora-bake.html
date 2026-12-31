@@ -1,0 +1,78 @@
+<!doctype html><meta charset="utf-8" />
+<script type="module">
+  // Render the actual mid mesh, with the same card expansion, cutout and
+  // occlusion as the street shader. Lighting and instance tint happen at runtime.
+  import * as THREE from "three";
+  import { readPack } from "/src/core/pack.ts";
+  import { asset } from "/src/core/asset.ts";
+  const { meta, arrays: a } = await readPack("flora/trees.bin");
+  const N = Number(location.search.slice(1)),
+    renderer = new THREE.WebGLRenderer();
+  const target = new THREE.WebGLRenderTarget(N, N);
+  const tex = await new THREE.TextureLoader().loadAsync(asset("flora/leaves.webp"));
+  tex.anisotropy = 4;
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { tex: { value: tex }, pass: { value: 0 } },
+    vertexShader: `
+    attribute vec4 tint, leaf;
+    varying vec3 c,n,l;
+    varying float k;
+    void main(){
+      c = tint.rgb/255.; c *= c; k = tint.a; l = leaf.xyz/255.;
+      n = normalize(mat3(viewMatrix)*(normal/127.));
+      vec3 p = position.xyz;
+      gl_Position = projectionMatrix*viewMatrix*vec4(p*.001,1.);
+    }`,
+    fragmentShader: `
+    uniform sampler2D tex;
+    uniform float pass;
+    varying vec3 c,n,l;
+    varying float k;
+    void main(){
+      vec3 t = texture2D(tex,vec2(l.x,(clamp(l.y,.004,.996)+4.-floor(k+.5))*.2),-.55).rgb;
+      if (k < 3.5 && t.g < .42) discard;
+      vec3 col = mix(c*t.r*1.755,c*vec3(.35,.3,.22),t.b*.78) * mix(.20,1.,l.z);
+      vec3 m = normalize(n);
+      if (k > 3.5 && !gl_FrontFacing) m = -m;
+      gl_FragColor = pass < .5 ? vec4(sqrt(col),1.) : vec4(m*.5+.5,1.);
+    }`,
+  });
+  const geos = meta.models.map((m) => {
+    const [v, n, i, c] = m.levels[1],
+      g = new THREE.BufferGeometry();
+    for (const k of ["position", "off", "normal", "tint", "leaf"])
+      g.setAttribute(k, new THREE.BufferAttribute(a[k].slice(v * 4, (v + n) * 4), 4));
+    g.setIndex(new THREE.BufferAttribute(a.index.slice(i, i + c), 1));
+    return g;
+  });
+  const scene = new THREE.Scene(),
+    mesh = new THREE.Mesh(geos[0], mat);
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  window.shoot = (s, q) => {
+    const { radius: R, top } = meta.models[s],
+      cam = new THREE.OrthographicCamera(-R, R, R, -R, 1, 200);
+    const y = top / 2,
+      turn = ((q % 4) * Math.PI) / 2,
+      el = ((q < 4 ? -3 : 40) * Math.PI) / 180;
+    if (q === 8) {
+      cam.up.set(0, 0, -1);
+      cam.position.set(0, y + 90, 0);
+    } else cam.position.set(Math.sin(turn) * Math.cos(el) * 90, y + Math.sin(el) * 90, Math.cos(turn) * Math.cos(el) * 90);
+    cam.lookAt(0, y, 0);
+    mesh.geometry = geos[s];
+    return [0, 1].map((pass) => {
+      mat.uniforms.pass.value = pass;
+      renderer.setRenderTarget(target);
+      renderer.setClearColor(0, 0);
+      renderer.render(scene, cam);
+      const px = new Uint8Array(N * N * 4);
+      renderer.readRenderTargetPixels(target, 0, 0, N, N, px);
+      let t = "";
+      for (let i = 0; i < px.length; i += 32768) t += String.fromCharCode(...px.subarray(i, i + 32768));
+      return btoa(t);
+    });
+  };
+  window.ready = true;
+</script>

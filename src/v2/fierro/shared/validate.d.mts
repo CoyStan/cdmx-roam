@@ -1,0 +1,10 @@
+import type { RawRoute } from "./route.mjs";
+export type RunLog = { v: number; s: number[]; p: [number, number][]; r: number[] };
+export type Grid = { x: number; z: number; w: number; h: number; cell: number; bits: Uint8Array };
+export type Verdict = { ok: boolean; reason: string; at: number; ticks?: number; resets?: number; knocks?: number; shoved?: number; walls?: number;
+  points?: number; items?: number; chain?: number; kg?: number; count?: number[]; each?: number[]; kinds?: number[] };
+export const LIMITS: Record<string, number>;
+export function inBuilding(grid: Grid, x: number, z: number): boolean;
+export function validateRun(route: RawRoute, log: unknown, grid?: Grid | null): Verdict;
+export function checkClock(goMs: number, nowMs: number, ticks: number, resets?: number): string;
+export function kindName(k: number): string;

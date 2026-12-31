@@ -1,0 +1,46 @@
+#ui .panel.portfolio:has(> .rm-slip) {width:min(670px,100%);border-radius:2px}
+.rm-slip {display:grid;grid-template-columns:30% 1fr}
+.rm-stand {
+  color:var(--ink);background:#fa9ab3;position:relative;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:19px;
+  padding:22px 8px;border-right:2px dashed var(--ink)
+}
+.rm-stand::after {
+  content:"";position:absolute;bottom:0;left:0;right:0;height:16px;
+  background:repeating-conic-gradient(var(--ink) 0 25%,transparent 0 50%) 0 0/16px 16px
+}
+.rm-stand strong {font:960 clamp(29px,7vw,54px)/.9 var(--type);letter-spacing:-.08em}
+.rm-stand span {font:800 24px/1 var(--type);font-variant-numeric:tabular-nums}
+.rm-sketch {width:min(182px,100%);flex:none}
+.rm-sketch svg {display:block;transform:rotate(-5deg)}
+.rm-fare {padding:26px;position:relative}
+.rm-fare>strong {display:block;color:var(--chile);font-size:16px;margin-right:33px}
+#ui .rm-slip .rm-close {
+  position:absolute;right:4px;top:4px;display:grid;place-items:center;width:44px;height:44px;
+  font-size:28px;color:var(--ink)
+}
+#ui .rm-slip h2 {font:930 clamp(30px,5vw,48px)/1 var(--type);letter-spacing:-.055em;margin:.25em 0 .3em}
+.rm-fare p {font-size:18px;line-height:1.3;text-wrap:pretty}
+.rm-fare address {font:750 16px/1.17 var(--type);border-top:1.5px solid var(--ink);margin:16px 0 12px;padding-top:10px}
+.rm-actions {display:flex;gap:6px;flex-wrap:wrap}
+#ui .rm-slip .rm-btn {
+  font:730 15px/1.14 var(--type);color:var(--ink);min-height:46px;padding:7px 13px;
+  border:1.5px solid currentColor;border-radius:2px
+}
+#ui .rm-slip .rm-btn.first {background:var(--ink);border-color:var(--ink);color:var(--paper)}
+#ui .rm-slip .rm-btn:is(:hover,:focus-visible) {background:var(--sun);color:var(--ink)}
+@media (max-width:510px) {
+  .rm-slip {display:block}
+  .rm-stand {display:grid;grid-template-columns:auto 78px 1fr;gap:12px;border:0;padding:7px 16px 21px}
+  .rm-stand span {font-size:19px;text-align:right}
+  .rm-fare {padding:16px}
+  .rm-fare p {font-size:16px}
+  #ui .rm-slip .rm-btn {flex:1 0 42%;padding:7px}
+}
+@media(max-height:430px) {
+  .rm-fare {padding:12px 16px}
+  .rm-fare p,.rm-fare address {font-size:15px}
+  .rm-fare address {margin:10px 0 7px;padding-top:7px}
+  .rm-stand {gap:12px}
+  #ui .rm-slip .rm-btn {font-size:14px;padding:6px 9px}
+}

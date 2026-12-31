@@ -1,0 +1,65 @@
+#ui:has(.bici) .pause .menu > :not(.first,.bici-menu,h2,.where) { display:none!important }
+#ui .hud:has(.bici) :is(.badge,.objective,.quick,.garageb,.exit,.pill,.notice[data-kind=hint]),
+#ui .hud:has(.bici) .bar > :not(.pauseb) { display:none!important }
+#ui .hud:has(.bici:not([data-state=ride])) :is(.thumbs,.dash,.ghost,.corner) { visibility:hidden }
+.bici {
+  --leaf:#78ffce; --petal:#ff89bd;
+  position:absolute; top:43%; left:50%; transform:translate(-50%,-50%);
+  width:min(356px,100% - var(--left) - var(--right)); z-index:2;
+  color:var(--cream); background:rgba(17,24,41,.96);
+  padding:18px 20px; box-shadow:0 4px 18px #080d1944;
+  border:1px solid #fff3; border-radius:18px;
+  font-size:18px; line-height:1.2; font-variant-numeric:tabular-nums
+}
+.bici small { display:flex; align-items:center; gap:7px; font-size:16px; color:var(--leaf); font-weight:600 }
+.bici small::before {
+  content:""; width:18px; height:18px; flex:none;
+  background:radial-gradient(circle,#ffda73 22%,transparent 24%),
+    radial-gradient(ellipse 22% 50%,var(--petal) 95%,transparent 100%),
+    radial-gradient(ellipse 50% 22%,var(--petal) 95%,transparent 100%);
+  transform:rotate(.55rad)
+}
+.bici strong { display:block; font-size:30px; margin:5px 0; line-height:1.08; color:white }
+.bici .bc-line { color:#e7ebf4; white-space:pre-line }
+.bici .bc-stats { color:var(--gold); margin-top:9px }
+.bici nav { display:flex; gap:9px; margin-top:16px }
+#ui .bici button {
+  flex:1; min-height:44px; min-width:44px; border-radius:10px;
+  background:#ffffff20; color:white; font-size:18px; font-weight:600; touch-action:manipulation
+}
+#ui .bici .bc-go { background:var(--leaf); color:var(--ink); flex:1.5 }
+#ui .bici button:hover { box-shadow:inset 0 0 0 2px white }
+#ui.fingers .bici kbd { display:none }
+#ui .bici kbd { background:#0002; color:inherit; margin-right:4px }
+.bici[data-state=ride] {
+  width:min(330px,100% - var(--left) - var(--right) - 202px);
+  top:var(--top); left:calc(var(--left) + 146px); transform:none;
+  font-size:17px; padding:8px 59px 10px 12px; border-radius:14px
+}
+.bici[data-state=ride] strong { font-size:22px; margin:2px 0 }
+.bici[data-state=ride] small { font-size:15px }
+.bici[data-state=ride] .bc-stats { display:none }
+.bici[data-state=ride] nav { position:absolute; right:7px; top:6px; margin:0 }
+#ui .bici[data-state=ride] button { font-size:24px }
+.bici[data-state=ride].coast { border-color:var(--gold) }
+.bici.coast .bc-line { color:var(--gold); font-weight:600 }
+.bici.warn .bc-line,.bici.rush small { color:#ff9ba5 }
+.bici .bc-meter { display:flex; height:5px; gap:4px; margin-top:7px }
+.bici .bc-meter i { flex:1; border-radius:4px; background:#465066; overflow:hidden }
+.bici .bc-meter i.good { background:var(--leaf) }
+.bici .bc-meter i.miss { background:var(--petal) }
+.bici .bc-meter i.next { background:linear-gradient(to right,var(--gold) var(--fill),#938164 var(--fill)) }
+#ui.fingers .bici[data-state=ride] { left:calc(var(--left) + 94px); width:min(330px,100% - var(--left) - var(--right) - 148px) }
+@media(max-width:540px) {
+  #ui .bici[data-state=ride],#ui.fingers .bici[data-state=ride] {
+    left:var(--left); width:calc(100% - var(--left) - var(--right) - 54px); font-size:16px
+  }
+  .bici[data-state=ride] strong { font-size:20px }
+  #ui .hud:has(.bici) .corner { top:calc(var(--top) + 125px); bottom:auto }
+  #ui.fingers .hud:has(.bici) .dash { top:calc(var(--top) + 216px) }
+}
+@media(max-height:500px) {
+  .bici:not([data-state=ride]) { top:50%; padding:12px 16px; font-size:16px }
+  .bici:not([data-state=ride]) strong { font-size:25px }
+  .bici nav { margin-top:10px }
+}

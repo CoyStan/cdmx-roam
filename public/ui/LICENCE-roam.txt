@@ -1,0 +1,26 @@
+CDMX Roam — sound provenance
+
+ui/roam.bin
+Original programmatic synthesis for this project. No recordings, samples,
+external musical works, human voices or brand identifiers were used.
+The generator is src/v2/audio/synthesize.py (NumPy and SciPy). All clips
+in this bank are project material, subject to the project's own terms.
+No third-party recording licence or attribution applies.
+
+  leaves, road                         filtered noise and overlapping gusts
+  rain, splash, thunder                noise, impact resonances and decays
+  stone0, stone1, stone2                hard heel and toe synthesis
+  grass0, grass1, grass2                low impacts and short rustles
+  gravel0, gravel1, gravel2             scattered grains and damped impacts
+  cups, spoon, steam, chain             resonant impacts and shaped noise
+  boxer, diesel, sport, single, six,
+  electric                             periodic harmonic and noise synthesis
+  cart, pipes                          original steam and reed gestures
+  tension, success, fail, chase, calm   original instrumental compositions
+
+ui/audio.bin (pre-existing, unchanged)
+The project's own synthetic city, formant babble, original organ waltz,
+motor, horns, siren, door, steps, impact, skid and wind. See the project's
+cdmx-gta-mvp/tools/audio.py and cdmx-town/scripts/ui-audio.mjs.
+The radio, bell, horn, bird and insect voices are synthesized in Web Audio.
+No CC0 or other third-party recordings were added.

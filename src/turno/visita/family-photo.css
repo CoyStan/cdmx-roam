@@ -1,0 +1,29 @@
+#ui .mo-live[data-stage=family-timer] .mo-feedback {
+  width:clamp(54px,9vmin,78px);aspect-ratio:1;padding:0;border-radius:50%;
+  color:var(--paper);border:3px solid var(--sun);font:italic 700 clamp(30px,6vmin,52px)/1 Turno,sans-serif;
+}
+.mo-live[data-stage=family-print] .mo-easel {background:#0717289e}
+.mo-live[data-stage=family-print] .mo-card {
+  border:clamp(5px,1.2vmin,10px) solid #fff9e7;border-bottom-width:clamp(16px,4vmin,36px);
+  transform:rotate(-2deg);
+}
+#ui .mo-live[data-stage=family-print] .mo-card img {
+  width:auto;height:auto;max-width:68vw;max-height:58vh;object-fit:contain;
+}
+@media (orientation:portrait) {
+  .mo-live[data-stage=family-print] .mo-easel {padding-top:6vh}
+  #ui .mo-live[data-stage=family-print] .mo-card img {max-width:84vw;max-height:51vh}
+  #ui .mo-live[data-stage=family-print] .mo-buttons button {padding-inline:9px}
+}
+@media (orientation:landscape) {
+  .mo-live[data-stage=family-print] .mo-easel {padding-left:24vw}
+  .mo-live[data-stage=family-print] .mo-caption {max-width:25vw}
+  #ui .mo-live[data-stage=family-print] .mo-card img {max-width:62vw;max-height:57vh}
+}
+@media (max-height:540px) and (orientation:landscape) {
+  .mo-live[data-stage=family] .mo-caption {max-width:24vw}
+  .mo-live[data-stage=family] .mo-choices {position:absolute;right:1%;bottom:54px;flex-direction:column}
+  .mo-live[data-stage=family-print] .mo-easel {padding:0 0 9vh 28vw}
+  #ui .mo-live[data-stage=family-print] .mo-card img {max-height:55vh;max-width:59vw}
+  #ui .mo-live[data-stage=family-print] .mo-feedback {position:absolute;left:1%;bottom:54px;width:24vw;font-size:15px}
+}

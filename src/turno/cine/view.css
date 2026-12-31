@@ -1,0 +1,68 @@
+/* Most of the picture is the real street or the projection sheet. */
+.mo-live[data-cine] [hidden] {display:none!important}
+.mo-live[data-cine] {--perfs:#182729;--cream:#ffeec0}
+.mo-live[data-cine] .mo-caption {max-width:min(304px,100% - 94px - var(--l) - var(--r))}
+.mo-live[data-stage=fc-watch] .mo-caption,.mo-live[data-stage=fc-aisle] .mo-caption {display:none}
+#ui .mo-live[data-stage=fc-watch] .mo-bottom {align-items:flex-end}
+#ui .mo-live[data-stage=fc-watch] .mo-go {
+  background:#061c1acc;color:var(--cream);font-size:15px;min-height:44px;box-shadow:none
+}
+#ui .mo-live[data-stage=fc-watch] .mo-go kbd {border-color:#ffeec09c}
+.fc-strip {
+  margin:0;position:absolute;right:calc(var(--r) + 142px);top:calc(var(--t) + var(--edge));
+  width:clamp(195px,24vw,375px);border:3px solid var(--perfs);box-shadow:var(--mo-shadow)
+}
+.fc-strip canvas {display:block;width:100%;height:auto}
+.fc-finder {
+  position:absolute;z-index:1;bottom:calc(var(--b) + var(--edge) + 60px);left:50%;
+  transform:translateX(-50%);display:flex;gap:5px;align-items:center;
+  color:var(--cream);font-size:22px;font-weight:840;background:var(--perfs);
+  padding:0 10px;box-shadow:var(--mo-shadow);border-radius:3px
+}
+.fc-wheel {
+  min-height:44px;width:clamp(176px,28vw,360px);pointer-events:auto;cursor:ew-resize;
+  accent-color:var(--mo-amber);touch-action:none;outline-offset:1px
+}
+.fc-finder.focused {color:#153334;background:var(--cream)}
+.fc-finder.focused .fc-wheel {accent-color:var(--mo-deep)}
+.mo-live[data-stage=fc-tickets] .mo-select {margin-inline:auto;gap:6px}
+#ui .mo-live[data-stage=fc-tickets] .mo-select button {
+  position:relative;flex-direction:column;gap:3px;flex:0 0 auto;
+  padding:4px 4px 6px;font-size:14px;min-width:0
+}
+.mo-live[data-stage=fc-tickets] .mo-select canvas {display:block;width:min(130px,26vw);height:auto}
+#ui .mo-live[data-stage=fc-tickets] .mo-select kbd {position:absolute;left:7px;top:7px;background:var(--cream);color:var(--perfs)}
+.mo-live[data-stage=fc-tickets] .mo-bottom {gap:6px}
+#ui .mo-live[data-cine][data-cue=brake] .mo-hint {background:var(--sun);color:#112723;font-weight:820}
+@media(max-width:780px) {
+  #ui .mo-live[data-cine] .mo-button,#ui .mo-live[data-cine] a {font-size:15px;padding-inline:10px}
+  .mo-live[data-cine] .mo-hint {font-size:14px}
+  #ui .mo-live[data-cine] .mo-caption p {font-size:15px}
+  #ui .mo-live[data-stage=fc-ride] .mo-caption {max-width:min(266px,100% - 94px - var(--l) - var(--r))}
+  .fc-strip {width:clamp(143px,47vw,212px);left:calc(var(--l) + var(--edge));top:calc(var(--t) + 128px)}
+}
+@media(max-width:380px) {
+  #ui .mo-live[data-cine] .mo-button,#ui .mo-live[data-cine] a {font-size:14px;padding:8px 7px}
+  #ui .mo-live[data-cine] .mo-caption {padding:9px 11px}
+  #ui .mo-live[data-cine] .mo-caption p {font-size:14px}
+  #ui .mo-live[data-cine] .mo-caption strong {font-size:17px}
+  .fc-strip {top:calc(var(--t) + 115px)}
+  #ui .mo-live[data-stage=fc-tickets] .mo-select button {font-size:13px}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  #ui .mo-live[data-cine] .mo-caption {padding:7px 10px;max-width:33vw}
+  #ui .mo-live[data-cine] .mo-caption p {font-size:14px}
+  #ui .mo-live[data-cine] .mo-caption strong {font-size:15px}
+  .mo-live[data-cine] .mo-caption>span {display:none}
+  #ui .mo-live[data-cine] :is(button,a,.mo-go) {min-height:44px;font-size:14px;padding:7px 10px}
+  .fc-strip {width:clamp(124px,26vw,193px);left:auto;top:calc(var(--t) + 10px);right:calc(var(--r) + 126px)}
+  #ui .mo-live[data-stage=fc-tickets] .mo-bottom {gap:4px;right:auto;max-width:47vw}
+  #ui .mo-live[data-stage=fc-tickets] .mo-hint {font-size:13px;padding:4px 7px}
+  #ui .mo-live[data-stage=fc-tickets] .mo-select button {padding:4px 3px 6px;font-size:12px}
+  .mo-live[data-stage=fc-tickets] .mo-select canvas {width:min(73px,12vw)}
+  .fc-finder {bottom:calc(var(--b) + 58px);left:calc(var(--l) + var(--edge));transform:none;padding-inline:6px}
+  .fc-wheel {width:135px}
+  #ui .mo-live[data-stage=fc-focus] .mo-bottom {align-items:flex-start}
+  #ui .mo-live[data-stage=fc-focus] .mo-caption {max-width:25vw}
+  #ui .mo-live[data-stage=fc-ride] .mo-caption {max-width:39vw}
+}

@@ -1,0 +1,47 @@
+/* Café colours carry through from the awning. The whole centre of
+   the table remains a touch surface, even on a short phone. */
+#ui .mo-live[data-cafe] {
+  --mo-stock:#feeeca;--mo-glass:#103e34f5;--mo-deep:#143e35;--mo-amber:#ffc35b;
+}
+#ui .mo-live[data-cafe] .mo-caption {
+  border-radius:2px;
+  background:linear-gradient(110deg,#9f311b 10px,transparent 10px) no-repeat #feeeca
+}
+#ui .mo-live[data-stage=cf-filling] .mo-caption {display:none}
+#ui .mo-live[data-cafe] .mo-caption strong {color:#134336}
+#ui .mo-live[data-stage=cf-paint] .mo-choices .mo-button {
+  min-height:46px;padding:7px 12px;background:#ffedcb;color:#103e34;gap:7px
+}
+#ui .mo-live[data-stage=cf-paint] .mo-choices kbd {border-color:#103e345c}
+#ui .mo-live[data-stage=cf-paint] .mo-choices button[data-mo=up] span {
+  font:inherit;display:flex;align-items:center;gap:6px
+}
+#ui .mo-live[data-stage=cf-paint] [data-mo=up] span::before {
+  content:"";display:block;width:16px;height:15px;background:var(--paint);
+  border-radius:57% 39% 42% 50%;transform:rotate(-18deg);box-shadow:0 1px 0 #0002
+}
+#ui .mo-live[data-stage=cf-paint] .mo-choices button:disabled {color:#6d6758}
+#ui .mo-live[data-cafe] a.cf-photo {background:#feeeca;color:#134336}
+#ui .mo-live[data-cafe] .cf-discard {
+  position:absolute;top:calc(var(--t) + var(--edge) + 55px);right:calc(var(--r) + var(--edge));
+  width:46px;padding:0;min-height:46px;color:#fff6db;font:400 26px/1 var(--type)
+}
+body:has(.mo-live[data-stage=cf-paint])>canvas {cursor:crosshair}
+@media(max-width:590px), (max-height:480px) {
+  #ui .mo-live[data-cafe] .mo-bottom {gap:5px}
+  #ui .mo-live[data-cafe] .mo-choices {gap:4px}
+  #ui .mo-live[data-cafe] .mo-bottom :is(.mo-choices,.mo-buttons) button.mo-button {
+    padding:6px 8px;font-size:14px;line-height:1.1;min-height:44px;gap:4px
+  }
+  #ui .mo-live[data-stage=cf-paint] .mo-choices button[data-mo=up] span {gap:4px}
+  #ui .mo-live[data-stage=cf-paint] [data-mo=up] span::before {width:13px;height:13px}
+  #ui .mo-live[data-cafe] a.cf-photo {font-size:14px;line-height:1.08;padding:5px 9px;min-height:44px}
+  #ui .mo-live[data-cafe] .mo-button>span {overflow-wrap:anywhere}
+}
+@media(orientation:landscape) and (max-height:480px) {
+  #ui .mo-live[data-cafe]>.mo-caption {max-width:32%;letter-spacing:-.018em}
+  #ui .mo-live[data-stage=cf-paint]>.mo-caption {max-width:calc(100% - 100px);padding:6px 12px}
+  #ui .mo-live[data-stage=cf-paint]>.mo-caption strong {display:none}
+  #ui .mo-live[data-stage=cf-place]>.mo-caption {max-width:30%}
+  #ui .mo-live[data-cafe] .mo-bottom {bottom:calc(var(--b) + 7px)}
+}

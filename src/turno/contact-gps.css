@@ -1,0 +1,38 @@
+/* Flip the street sign's two inks while following a pin. Keep its live
+   text underneath so cancelling a route restores the current street. */
+.badge.pt-routing {
+  border:2px solid var(--roam-deep); border-radius:4px;
+  background:var(--roam-deep); color:var(--roam-paper);
+  box-shadow:0 0 0 1px #fff8e8ba,var(--roam-shadow);
+  font:660 15px/1.15 var(--type); letter-spacing:-.015em
+}
+.badge.pt-routing > :is(.mk,.txt),.pt-contact small:empty { display:none }
+.pt-contact { --pad:11px; min-width:0; width:100% }
+.pt-contact > div {
+  display:flex; align-items:center; gap:8px; padding:6px var(--pad) 7px;
+  font-variant-numeric:tabular-nums
+}
+.pt-contact i { flex:none; color:var(--roam-amber) }
+.pt-contact svg {
+  width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:3.6;
+  stroke-linecap:round; stroke-linejoin:round
+}
+.pt-contact strong { font-size:24px; line-height:1.05; font-weight:850; letter-spacing:-.035em }
+.pt-contact small { font-size:15px; white-space:nowrap; font-weight:560 }
+.pt-contact span {
+  display:block; padding:4px var(--pad) 5px; background:var(--roam-paper);
+  color:var(--roam-deep); text-wrap:balance
+}
+.fingers .pt-contact { --pad:9px; font-size:14px }
+.fingers .pt-contact > div { gap:6px; padding-block:5px 6px }
+.fingers .pt-contact svg { width:22px; height:22px }
+.fingers .pt-contact strong { font-size:20px }
+.fingers .pt-contact small { font-size:14px }
+/* At 320 px the radar and pause control leave 146 px for both lines. */
+@media (max-width:370px) {
+  .fingers .pt-contact { --pad:6px; font-size:13px }
+  .fingers .pt-contact > div { gap:5px }
+  .fingers .pt-contact svg { width:20px; height:20px }
+  .fingers .pt-contact strong { font-size:17px }
+  .fingers .pt-contact small { font-size:12px }
+}

@@ -1,0 +1,152 @@
+/* Shared turn, passenger caption and keys. Only the two scooter runs
+   carry a parcel. The cab keeps its own photo, controls and pink trim. */
+.pf-run {
+  --glass:var(--roam-glass);--jade:#9af1ce;--cream:var(--roam-paper);--paper:#f7f0db;--ink:#153334;
+  position:absolute;inset:calc(var(--t) + 16px) calc(var(--r) + 20px) calc(var(--b) + 18px) calc(var(--l) + 20px);
+  pointer-events:none;color:var(--cream);font:540 16px/1.24 var(--type);letter-spacing:-.012em
+}
+.pf-loadout {position:absolute;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;left:0;top:0;width:184px}
+.pf-turn,.pf-head,.pf-call,#ui .pf-command {
+  background:var(--glass);box-shadow:var(--roam-shadow);border-radius:4px
+}
+.pf-head {padding:10px 12px;border-left:4px solid var(--pt-gold)}
+.pf-head b {font:830 18px/1.07 var(--type);letter-spacing:-.035em}
+.pf-head small {margin-top:4px;display:block;font-size:14px;font-weight:640;color:#ffe7ac;font-variant-numeric:tabular-nums}
+.pf-toggles,.pf-choices,.pf-pedals {display:flex;gap:6px;justify-content:center}
+#ui .pf-command {
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  font:700 15px/1.12 var(--type);letter-spacing:-.02em;padding:9px 12px;min-height:44px;min-width:44px;
+  color:var(--cream);touch-action:manipulation;pointer-events:auto
+}
+#ui .pf-run[data-touch=no] .pf-command::before {
+  content:attr(aria-keyshortcuts);font:760 12px/1 var(--type);box-sizing:border-box;min-width:20px;flex:none;
+  padding:3px 4px;border:1px solid currentColor;border-radius:3px;opacity:.88
+}
+#ui .pf-command[aria-pressed=true] {color:var(--jade);box-shadow:inset 0 -3px var(--jade),var(--roam-shadow)}
+#ui .pf-run .pf-command:is([data-run=handoff],[data-run=next]) {
+  font-size:16px;font-weight:810;background:var(--pt-gold);color:var(--roam-deep);padding:12px 15px;min-height:47px
+}
+#ui .pf-run .pf-command:disabled {background:#ffebc4;color:#633010;cursor:default}
+#ui .pf-run .pf-toggles button {flex:1;padding-inline:5px;font-size:14px;gap:4px}
+.pf-turn,.pf-call,.pf-pedals {position:absolute;left:50%;transform:translateX(-50%)}
+.pf-turn {display:flex;align-items:center;gap:8px;top:0;white-space:nowrap;padding:10px 14px}
+.pf-turn b {font:820 22px/1.04 var(--type);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.pf-turn i {display:flex;color:var(--jade)}
+.pf-turn svg {height:28px;width:28px;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.pf-call {top:56px;max-width:min(37vw,365px);width:max-content;padding:10px 14px;text-wrap:pretty}
+.pf-call strong {color:var(--jade);padding-right:.4em;font-weight:780}
+.pf-pedals {bottom:15px}
+#ui.fingers .pf-run .pf-pedals {bottom:calc(var(--pt-pad)*1.38 + 36px)}
+#ui.pf-riding.fingers .hud:has(.pf-run[data-stage=stop]) .dash {display:none}
+
+/* The name and moving cargo form a single two-part job slip. The cup's
+   physics renderer sets its own inline type, dimensions and backing. */
+.pf-run[data-ride] .pf-head {color:var(--ink);background:var(--paper);border:0;border-radius:4px 4px 0 0}
+.pf-run[data-ride] .pf-head small {color:#a83520}
+.pf-run .pf-loadout :is(.pf-atole,.pf-envelope) {
+  width:100%!important;background:var(--glass)!important;border:0!important;
+  border-radius:0 0 4px 4px!important;box-shadow:var(--roam-shadow)!important;margin-top:-6px
+}
+.pf-run .pf-atole {
+  padding-right:8px!important;background:var(--glass)!important;color:var(--cream)!important;
+  border-radius:4px!important;border:0!important;box-shadow:none!important
+}
+.pf-run .pf-atole span {font:750 14px/1 var(--type)!important;letter-spacing:-.02em;font-variant-numeric:tabular-nums!important}
+.pf-run .pf-atole [data-note] {font:620 13px/1.1 var(--type)!important;letter-spacing:-.018em}
+
+/* A develop-and-print receipt. Keep both crops of the film and the
+   payment on one scroll surface, including when the phone is turned. */
+.pf-finish {position:absolute;inset:0;display:grid;place-items:center;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.pf-finish::before {content:"";position:absolute;inset:-150px;background:#041d208c}
+.pf-receipt {
+  position:relative;width:min(454px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;
+  pointer-events:auto;background:var(--paper);color:var(--ink);padding:24px 27px;border-radius:6px;
+  box-shadow:0 14px 45px #03171659,0 2px 0 #d2c9ac;touch-action:pan-y;scrollbar-width:thin
+}
+.pf-proof {display:flex;justify-content:center;padding-bottom:14px;border-bottom:1px dashed #15333465}
+.pf-proof .pf-envelope {width:min(100%,340px);height:auto;border:0;background:transparent;box-shadow:none}
+.pf-proof .pf-memory {font:530 15px/1.26 var(--type)}
+.pf-proof .pf-memory strong {display:none}
+.pf-receipt>b {color:#a83520;font-weight:770}
+#ui .pf-proof .pf-loupe .pf-detail {
+  border:1px solid #18393765;border-radius:3px;color:var(--ink);font:700 15px/1.1 var(--type);
+  padding:7px 10px;touch-action:pan-y
+}
+#ui .pf-proof .pf-loupe .pf-detail[aria-pressed=true] {
+  color:var(--cream);background:var(--roam-deep);border-color:var(--roam-deep);box-shadow:inset 0 -3px var(--pt-gold)
+}
+#ui .pf-receipt h2 {
+  color:#096358;font:860 34px/1 var(--type);font-variant-numeric:tabular-nums;letter-spacing:-.045em;margin:14px 0 11px
+}
+#ui .pf-receipt p {font:540 17px/1.27 var(--type);margin:4px 0 9px;text-wrap:pretty}
+.pf-receipt small {font-size:14px;color:#4b605b}
+.pf-choices {margin-top:16px;flex-wrap:wrap}
+@media(hover:hover) {
+  #ui .pf-run button:enabled:hover {outline:2px solid currentColor;outline-offset:-4px}
+}
+#ui .pf-run button:focus-visible {outline:3px solid #fffdf4;outline-offset:1px;box-shadow:0 0 0 6px var(--roam-deep);z-index:1}
+@media(max-width:710px) {
+  .pf-run {inset:calc(var(--t) + 12px) calc(var(--r) + 11px) calc(var(--b) + 12px) calc(var(--l) + 11px);font-size:15px}
+  .pf-loadout {width:152px;gap:5px}
+  .pf-head {padding:8px 9px}
+  .pf-head b {font-size:15px}
+  .pf-head small {margin-top:3px;font-size:13px}
+  .pf-turn {left:160px;transform:none;gap:5px;padding:9px 8px}
+  .pf-turn b {font-size:17px}
+  .pf-turn svg {width:22px;height:22px}
+  .pf-toggles {gap:5px}
+  #ui .pf-run .pf-pedals {left:auto;right:0;transform:none}
+  #ui .pf-run[data-touch=no] .pf-toggles .pf-command {gap:3px;padding-inline:3px;flex:auto}
+  .pf-receipt {padding:18px}
+  .pf-choices {gap:6px}
+  #ui .pf-run .pf-choices .pf-command {padding:10px;font-size:15px}
+  #ui .pf-receipt h2 {font-size:29px}
+  #ui .pf-receipt p {font-size:16px}
+  /* Keep the track inside the phone even when a story caption spans three lines. */
+  .pf-run[data-ride] {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:max-content max-content 1fr;gap:7px}
+  .pf-run[data-ride] .pf-loadout {position:static;width:clamp(160px,45vw,178px);gap:6px}
+  .pf-run[data-ride] .pf-turn {left:calc(clamp(160px,45vw,178px) + 6px);max-width:calc(100% - clamp(160px,45vw,178px) - 60px)}
+  .pf-run[data-ride] .pf-turn b {white-space:normal;overflow-wrap:normal}
+  .pf-run[data-ride] .pf-call {position:static;transform:none;justify-self:center;max-width:min(100%,350px);padding:8px 11px}
+  .pf-run[data-ride] .pf-finish {top:52px}
+}
+@media(max-width:375px) {
+  .pf-turn {left:158px}
+  .pf-turn svg {width:19px;height:19px}
+  .pf-turn b {font-size:15px}
+  .pf-run[data-ride] .pf-turn {flex-direction:column;text-align:center;padding:6px;min-width:67px}
+  .pf-run .pf-loadout .pf-atole>svg {width:44px}
+  #ui .pf-run .pf-toggles button {padding-inline:3px;gap:3px}
+  .pf-receipt {padding:14px}
+  #ui .pf-run .pf-choices .pf-command {padding-inline:7px;font-size:14px}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  .pf-run {top:7px;bottom:8px;font-size:14px}
+  .pf-loadout {width:152px}
+  .pf-head {padding:6px 9px}
+  .pf-head b {font-size:15px}
+  .pf-head small {margin-top:2px;font-size:13px}
+  .pf-call {top:53px;max-width:min(46vw,350px);padding:8px 12px}
+  .pf-turn {padding:7px 9px}
+  .pf-turn b {font-size:17px}
+  .pf-toggles {position:absolute;left:182px;top:0;width:max-content}
+  .pf-run[data-ride] .pf-loadout {position:absolute;width:166px}
+  .pf-run[data-ride] .pf-toggles {left:173px;width:164px}
+  .pf-run[data-ride] .pf-turn {left:auto;right:112px;transform:none;max-width:none}
+  .pf-run[data-ride] .pf-turn svg {width:20px;height:20px}
+  .pf-run[data-ride] .pf-call {
+    position:absolute;top:51px;left:173px;transform:none;max-width:min(350px,100% - 242px);justify-self:auto
+  }
+  #ui.fingers .pf-run[data-ride] .pf-pedals {right:auto;left:50%;bottom:4px;transform:translateX(-50%)}
+  .pf-run[data-ride] .pf-finish {inset:0 53px}
+  .pf-receipt {padding:12px 16px;width:min(670px,100%)}
+  #ui .pf-receipt h2 {font-size:26px;margin:7px 0}
+  .pf-proof {float:right;width:48%;margin-left:12px;padding:0;border:none}
+  .pf-choices {clear:both;margin-top:8px;padding-top:9px}
+  #ui .pf-proof .pf-loupe .pf-detail {font-size:14px;padding-inline:6px}
+  #ui .pf-receipt p,.pf-proof .pf-memory {font-size:14px}
+}
+@media(max-width:710px) and (max-height:500px) and (orientation:landscape) {
+  .pf-run[data-ride] .pf-turn {right:55px}
+  .pf-run.vm-cab .pf-turn {left:auto;right:58px}
+}

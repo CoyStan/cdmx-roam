@@ -1,0 +1,365 @@
+/* Ride mode reuses the live steering, pedals, speedometer, pause and radar.
+   All overrides leave with the chapter, including those for a paused ride. */
+#ui:is(.turno-on,.moto-pads) {
+  --pt-dark:#092724;
+  --pt-glass:rgba(8,31,29,.93);
+  --pt-fg:#fffaf1;
+  --pt-gold:#ffc445;
+  --pt-mint:#94ebc8;
+  --pt-face:italic 700 26px/1.05 Turno,"Barlow Condensed",sans-serif;
+  --pt-shade:0 3px 12px #190c0438;
+  --pt-pad:clamp(56px,19.1vw,80px)
+}
+#ui.turno-on .hud.on {transition:opacity .35s}
+#ui.turno-on .hud > :is(.badge,.objective,.ms,.dock,.rescue),
+#ui.turno-on .bar > :not(.pauseb,.view),
+#ui.turno-on :is(.tools,.vname,.gear,.ms-pins,.drift),
+#ui.moto-pads .thumbs .drift,
+#ui:is(.turno-on,.moto-pads)[data-mode=drive] .ghost,
+#ui.turno-end :is(.thumbs,.corner,.dash,.ghost,.stick,.bar .view) {display:none!important}
+#ui.turno-on .bar .rb {
+  background:var(--pt-glass);color:var(--pt-fg);box-shadow:var(--pt-shade);backdrop-filter:none
+}
+#ui.turno-on .bar .rb:active {background:var(--pt-gold);color:var(--pt-dark)}
+#ui.turno-on .bar .pauseb svg {stroke-width:4}
+#ui.turno-on .cdmx-radar {pointer-events:none;box-shadow:var(--pt-shade);opacity:.97}
+#ui.turno-on .corner {width:clamp(124px,14vw,168px)}
+#ui.turno-on .corner .cdmx-radar {width:100%;height:auto;aspect-ratio:1}
+#ui.turno-on .speedo {
+  width:105px;height:105px;border-radius:50%;background:var(--pt-glass);box-shadow:var(--pt-shade);
+  backdrop-filter:none;display:grid;place-items:center
+}
+#ui.turno-on .gauge {width:100%;inset:4px 0 auto}
+#ui.turno-on .gauge path {stroke-width:5}
+#ui.turno-on .g0 {stroke:#fffaf14a}
+#ui.turno-on .g1 {stroke:var(--pt-gold)}
+#ui.turno-on .g2 {display:none}
+#ui.turno-on .num {inset:23px 0 auto;color:var(--pt-fg);text-shadow:0 2px 6px #170c04b3,0 0 2px #160803}
+#ui.turno-on .num b {font:var(--pt-face);font-size:46px;line-height:.95;color:inherit}
+#ui.turno-on .num small {font-size:18px;font-style:italic;color:inherit}
+#ui.turno-on .speedo.reverse .num b::before {
+  content:"R";font-size:.65em;color:var(--pt-gold);margin-right:.22em
+}
+
+.pt {
+  position:absolute;inset:var(--top) var(--right) var(--bottom) var(--left);pointer-events:none;
+  font:560 15px/1.22 var(--type);letter-spacing:-.01em;color:var(--pt-fg);font-variant-numeric:tabular-nums
+}
+.pt svg {width:100%;height:100%;stroke:currentColor;fill:none;stroke-width:2.3;stroke-linejoin:round;stroke-linecap:round}
+.pt :is(.pt-order,.pt-turn,.pt-hint,.pt-message),.pt .pt-frame span,#ui .pt-actions button {
+  background:var(--pt-glass);box-shadow:var(--pt-shade)
+}
+.pt-info {
+  display:flex;gap:12px;align-items:flex-start;width:calc(100% - 116px)
+}
+.pt-order,.pt-turn {
+  display:flex;gap:10px;align-items:center;padding:8px 14px 9px 10px;border-radius:5px;
+  min-height:60px;width:max-content;max-width:100%
+}
+.pt-order {flex:none;position:relative}
+.pt-symbol {
+  display:block;color:var(--pt-gold);flex:none;width:44px;height:44px;
+  padding:2px
+}
+.pt:is([data-stage="start"],[data-stage="ride"]) .pt-symbol {animation:pt-ring .78s ease-out .64s}
+@keyframes pt-ring {
+  0% {box-shadow:0 0 0 0 #ffbf0099}
+  100% {box-shadow:0 0 0 10px #ffbf0000}
+}
+.pt:is([data-stage="paid"],[data-stage="lead"]) .pt-symbol {color:var(--pt-mint);padding:6px}
+.pt:is([data-stage=follow],[data-stage=stop]) .pt-symbol {color:#ff873d}
+.pt-print {
+  flex:none;width:116px;height:74px;object-fit:cover;transform:rotate(-4deg);
+  border:3px solid var(--pt-fg);border-bottom-width:6px;background:var(--pt-fg);
+  border-radius:3px;box-shadow:0 2px 6px #08040094
+}
+.pt-order:has(.pt-print:not([hidden])) {gap:16px}
+.pt-order:has(.pt-print:not([hidden])) .pt-symbol {position:absolute;width:36px;height:36px}
+.pt-order:has(.pt-print:not([hidden],.portrait)) .pt-symbol {margin-left:24px}
+.pt-print.portrait {width:56px;height:72px}
+.pt[data-stage=lead] .pt-print {position:relative;z-index:3}
+.pt .pt-info strong {font:790 20px/1.08 var(--type);letter-spacing:-.025em;display:block}
+.pt-info span {display:block;font-size:14px;line-height:1.18;margin-top:3px}
+.pt-info span:empty {display:none}
+.pt-route {position:absolute;bottom:-1px;left:3px;right:3px;height:3px;background:#fffae92e}
+.pt-route i {position:absolute;inset:0;transform-origin:left;background:var(--pt-gold)}
+.pt-info .pt-cue {
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+}
+.pt-turn.pt-armed {background:var(--pt-gold)!important;color:var(--pt-dark)}
+.pt-armed i {position:relative}
+.pt-armed i::after {
+  content:"";position:absolute;left:-1px;top:-1px;width:10px;height:5px;
+  transform:rotate(-45deg);border-left:3px solid currentColor;border-bottom:3px solid currentColor
+}
+.pt-turn {min-width:0;max-width:260px;padding-inline:16px 19px}
+.pt-turn i {color:var(--pt-mint);width:35px;height:35px;flex:none}
+.pt-turn i svg {stroke-width:4}
+.pt-turn i svg[viewBox="0 0 24 24"] {stroke-width:2.3}
+.pt-turn > div {min-width:0}
+.pt-turn span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.pt-near {background:var(--pt-mint)!important;color:var(--pt-dark)}
+.pt-near i,.pt-armed i {color:inherit}
+@media(min-width:980px) {
+  .pt-turn {position:absolute;left:50%;transform:translateX(-50%);top:0}
+}
+@media(max-width:1160px) {
+  .pt:is([data-stage=follow],[data-stage=stop]) .pt-route {display:none}
+}
+
+/* Keep the text message small and anchored off the road, including on a
+   phone held in landscape. Status changes are announced once, not on a timer. */
+.pt-message {
+  width:max-content;max-width:min(335px,100% - 56px);margin-top:8px;padding:10px 13px;
+  display:flex;gap:11px;align-items:center;border-radius:4px;font-size:15px;line-height:1.25;
+  overflow-wrap:anywhere;text-wrap:pretty;animation:pt-enter .2s ease-out
+}
+.pt-from {margin-bottom:2px}
+.pt-from b {font-size:14px;color:var(--pt-gold);font-weight:750}
+.pt-portrait {
+  flex:none;position:relative;width:52px;height:52px;border-radius:50%;background:var(--pt-gold)
+}
+.pt-portrait::before {content:"L";position:absolute;inset:0;display:grid;place-items:center;color:var(--pt-dark);font:var(--pt-face)}
+.pt-portrait img {position:relative;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+/* Leave the curbside shot to Beto and the rider. Instruments arrive with
+   throttle. Keep both ways out playable on the very first frame. */
+#ui.turno-on .hud:has(.pt[data-stage=start]) :is(.corner,.dash),
+#ui.turno-on.fingers .hud:has(.pt-caption:not([hidden])) :is(.corner,.dash) {visibility:hidden}
+.pt .pt-caption {
+  position:absolute;bottom:59px;left:0;right:0;margin:auto;padding:0;display:block;
+  font-size:clamp(15px,1.42vw,20px);font-weight:570;line-height:1.32;max-width:min(700px,100% - 360px);
+  text-align:center;text-wrap:balance;color:white;text-shadow:0 1px 3px black,0 0 8px #000c;
+  background:none;box-shadow:none
+}
+.pt .pt-caption p {
+  display:inline;background:#061512a6;padding:3px 8px;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone
+}
+#ui.turno-on .pt[data-stage=start] .pt-actions {
+  left:0;right:0;bottom:0;align-items:center;flex-direction:row;justify-content:space-between
+}
+#ui.turno-on.fingers .pt[data-stage=start] .pt-actions {
+  left:0;right:0;bottom:calc(var(--pt-pad) * 1.38 + 14px);align-items:center;
+  flex-direction:row;justify-content:space-between
+}
+#ui.turno-on.fingers .pt[data-stage=start] [data-action=skip] {order:-1}
+#ui.turno-on.fingers .pt[data-stage=start] .pt-hint {
+  gap:7px;padding-inline:8px 12px;color:#fff8e1;box-shadow:none;background:none;
+  text-shadow:0 1px 3px #000,0 1px 7px #000,0 2px 12px #000
+}
+#ui.turno-on.fingers .pt[data-stage=start] .pt-hint::after {
+  content:"";border:solid var(--pt-gold);border-width:0 2px 2px 0;
+  width:7px;height:7px;flex:none;transform:translateY(-2px) rotate(45deg);filter:drop-shadow(0 1px 1px #081d1b)
+}
+#ui.turno-on.fingers .pt .pt-caption {bottom:calc(var(--pt-pad) * 1.38 + 68px);max-width:min(565px,100% - 25px)}
+#ui.turno-on.fingers .pt[data-stage=ride] .pt-caption {bottom:calc(var(--pt-pad) * 1.38 + 30px)}
+#ui.turno-on:not(.fingers) .pt[data-stage=ride] .pt-caption {bottom:12px}
+@media(max-width:780px),(max-height:500px) {
+  .pt .pt-caption {max-width:calc(100% - 22px);font-size:14px;line-height:1.38}
+}
+@media(orientation:landscape) and (max-height:500px) {
+  #ui.turno-on.fingers .pt[data-stage=start] .pt-actions {bottom:0;left:calc(var(--pt-pad)*2 + 24px);right:calc(var(--pt-pad)*2 + 24px)}
+  #ui.turno-on.fingers .pt[data-stage=start] .pt-hint::after {transform:rotate(-45deg)}
+  #ui.turno-on.fingers .pt .pt-caption {bottom:54px;max-width:calc(100% - 244px);font-size:13px}
+  #ui.turno-on.fingers .pt[data-stage=ride] .pt-caption {bottom:8px;max-width:calc(100% - 4 * var(--pt-pad) - 66px)}
+}
+@keyframes pt-enter {from {transform:translateY(-5px);opacity:.72}}
+
+.pt-actions {
+  position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:center;align-items:center;
+  gap:10px;flex-wrap:wrap
+}
+.pt-hint,#ui .pt-actions button,.pt-frame span {
+  min-height:44px;display:flex;align-items:center;justify-content:center;gap:10px;
+  border-radius:5px;font-size:15px;line-height:1.17;font-weight:690;padding:8px 15px;color:var(--pt-fg)
+}
+#ui .pt-actions button {min-width:44px;transition:transform .14s}
+#ui .pt-actions .pt-primary {background:var(--pt-gold);color:var(--pt-dark);min-height:49px;font-size:17px}
+#ui .pt-actions button:active {transform:scale(.97)}
+#ui .pt-actions button:hover {box-shadow:inset 0 0 0 2px var(--pt-fg),var(--pt-shade)}
+#ui .pt-actions svg {width:24px;height:24px;flex:none}
+#ui .pt kbd {min-width:26px;font:760 14px/1.1 var(--type);border-radius:3px;color:var(--pt-dark);background:var(--pt-fg);padding:5px 6px}
+#ui .pt .pt-hint kbd {background:var(--pt-gold)}
+#ui .pt .pt-primary kbd {background:var(--pt-dark);color:var(--pt-gold)}
+#ui .pt-actions button:is([data-action=skip],[data-action=roam]) {font-size:14px}
+#ui .pt-actions button:is([data-action=skip],[data-action=roam]) kbd {background:#ffffff2b;color:var(--pt-fg)}
+#ui.fingers .pt kbd {display:none}
+@media(min-width:711px) {
+  #ui.turno-on:not(.fingers,.turno-end) .pt-actions {
+    left:calc(clamp(124px,14vw,168px) + 17px);right:122px;justify-content:flex-start
+  }
+  #ui.turno-on:not(.fingers) .pt-actions [data-action=skip] {margin-left:auto}
+}
+
+/* The viewfinder is a guide only. All drags pass through to the canvas. */
+.pt-frame {position:absolute;inset:12% 10% 17%}
+.pt-frame i {position:absolute;width:28px;height:28px;border:solid var(--pt-fg);filter:drop-shadow(0 1px 2px #0009)}
+.pt-frame i:nth-child(1) {left:0;top:0;border-width:3px 0 0 3px}
+.pt-frame i:nth-child(2) {right:0;top:0;border-width:3px 3px 0 0}
+.pt-frame i:nth-child(3) {right:0;bottom:0;border-width:0 3px 3px 0}
+.pt-frame i:nth-child(4) {left:0;bottom:0;border-width:0 0 3px 3px}
+.pt-frame span {position:absolute;left:50%;top:0;transform:translate(-50%,-50%);width:max-content;max-width:100%;text-align:center}
+.pt-flash {position:fixed;inset:0;opacity:0;background:var(--pt-fg)}
+.pt-taken .pt-flash {animation:pt-snap .32s ease-out}
+@keyframes pt-snap {from {opacity:.64}}
+
+/* The left half of the world remains an analog control. The two digital
+   arrows use the same pointer capture and release logic as the pedals. */
+#ui .pad:is(.turn-left,.turn-right) {display:none}
+#ui:is(.turno-on,.moto-pads).fingers[data-mode=drive] .pad:is(.turn-left,.turn-right) {display:grid}
+#ui:is(.turno-on,.moto-pads).fingers .thumbs {
+  left:var(--left);right:var(--right);bottom:calc(var(--b) + 20px);gap:clamp(5px,1.9vw,14px);
+  pointer-events:none
+}
+#ui:is(.turno-on,.moto-pads).fingers[data-mode=walk] .thumbs {justify-content:flex-end}
+#ui:is(.turno-on,.moto-pads).fingers[data-mode=drive] .thumbs .pad {
+  background:rgba(30,26,22,.58);color:#fffaf1db;border:2px solid #fffaf16b;box-shadow:0 2px 7px #130f0b42;
+  width:var(--pt-pad);height:var(--pt-pad);border-radius:50%;position:relative;flex:none
+}
+#ui:is(.turno-on,.moto-pads).fingers .thumbs .pad.turn-left {order:-2}
+#ui:is(.turno-on,.moto-pads).fingers .thumbs .pad.turn-right {order:-1}
+#ui:is(.turno-on,.moto-pads).fingers .thumbs .pad.brake {margin-left:auto}
+#ui:is(.turno-on,.moto-pads).fingers[data-mode=drive] .thumbs .pad.gas {
+  height:calc(var(--pt-pad) * 1.38);border-radius:calc(var(--pt-pad) * .44)
+}
+#ui:is(.turno-on,.moto-pads) .thumbs .pad:is(.turn-left,.turn-right) span {
+  position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px
+}
+#ui:is(.turno-on,.moto-pads) .thumbs .pad:is(.turn-left,.turn-right)::before {
+  content:"";width:calc(var(--pt-pad) * .22);height:calc(var(--pt-pad) * .22);
+  border:solid currentColor;border-width:0 0 6px 6px;transform:translateX(12%) rotate(45deg);border-radius:4px
+}
+#ui:is(.turno-on,.moto-pads) .thumbs .pad.turn-right::before {transform:translateX(-12%) rotate(225deg)}
+#ui:is(.turno-on,.moto-pads) .thumbs .pad:is(.gas,.brake)::before {
+  content:"";display:block;transform:skew(-14deg);background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 7px);
+  border:3px solid currentColor;border-radius:4px;width:29px;height:calc(var(--pt-pad) * .19)
+}
+#ui:is(.turno-on,.moto-pads) .thumbs .pad.gas::before {height:calc(var(--pt-pad) * .53);width:22px}
+#ui:is(.turno-on,.moto-pads) .thumbs .pad:is(.gas,.brake) span {font-size:14px;margin-top:5px;color:inherit}
+#ui:is(.turno-on,.moto-pads).fingers .thumbs .pad.down {background:var(--pt-gold);border-color:var(--pt-gold);color:var(--pt-dark)}
+#ui:is(.turno-on,.moto-pads).fingers .thumbs .pad.brake.down {background:#a82d1e;color:#fff;border-color:#ffcfc6}
+/* Leaving the order keeps the same steering buttons and pedals. Drift is
+   still available in free roam, just above the left thumb. */
+#ui.moto-pads.fingers:not(.turno-on) .thumbs .pad.drift {
+  position:absolute;bottom:calc(var(--pt-pad) * 1.38 + 10px);left:0;width:56px;height:56px;font-size:15px
+}
+#ui.moto-pads.fingers:not(.turno-on) .tools {bottom:calc(var(--b) + var(--pt-pad) * 1.38 + 32px)}
+#ui.turno-on.fingers .hud:has(.pt[data-hint=gas]) .pad.gas:not(.down),
+#ui.turno-on.fingers .hud:has(.pt[data-hint=left]) .pad.turn-left:not(.down),
+#ui.turno-on.fingers .hud:has(.pt[data-hint=right]) .pad.turn-right:not(.down),
+#ui.turno-on.fingers .hud:has(.pt[data-hint=brake]) .pad.brake:not(.down) {
+  border-color:var(--pt-gold);background:#171513bf;color:var(--pt-gold)
+}
+#ui.turno-on.fingers .corner:has(.cdmx-radar) {
+  width:clamp(84px,27vw,120px);top:auto;bottom:calc(var(--b) + var(--pt-pad) * 1.38 + 38px)
+}
+#ui.turno-on.fingers .dash {
+  top:auto;left:auto;right:var(--right);bottom:calc(var(--b) + var(--pt-pad) * 1.38 + 38px)
+}
+#ui.turno-on.fingers .speedo {width:80px;height:36px;background:var(--pt-glass);border-radius:24px}
+#ui.turno-on.fingers .num {position:static;display:flex;align-items:baseline;gap:4px}
+#ui.turno-on.fingers .num b {font-size:25px}
+#ui.turno-on.fingers .num small {font-size:15px;margin:0}
+
+@media(max-width:780px),(max-height:500px) {
+  .pt-info {gap:8px}
+  .pt-order,.pt-turn {min-height:53px;gap:6px;padding:7px 13px 7px 8px}
+  .pt-symbol {width:36px;height:36px}
+  .pt-print {width:62px;height:43px}
+  .pt-print.portrait {width:40px;height:50px}
+  .pt .pt-info strong {font-size:16px}
+  .pt-info span {font-size:13px}
+  .pt-turn {padding-left:12px}
+  .pt-turn i {width:29px;height:29px}
+  .pt-message {margin-top:7px;font-size:13px;gap:8px;padding:7px 10px;max-width:min(295px,100% - 55px)}
+  .pt-portrait {width:41px;height:41px}
+  .pt-from b {font-size:13px}
+  .pt-hint,#ui .pt-actions button,.pt-frame span {font-size:13px;gap:6px;padding:7px 10px}
+  #ui .pt-actions .pt-primary {font-size:15px}
+}
+@media(max-width:710px) {
+  .pt-info {width:calc(100% - 54px)}
+  #ui.turno-on .bar {flex-direction:column-reverse;gap:7px}
+  #ui.turno-on:not(.fingers,.turno-end) .pt-actions {bottom:144px}
+}
+@media(max-width:560px),(orientation:portrait) and (max-width:710px) {
+  .pt-info {flex-direction:column}
+  .pt-turn {max-width:100%}
+  .pt-turn span {font-size:13px}
+  .pt-message {max-width:calc(100% - 54px)}
+  .pt:is([data-stage=start],[data-stage=stop]):has(.pt-message:not([hidden])) .pt-turn:not(.pt-near) {display:none}
+  .pt-frame {inset:15% 2% 18%}
+  #ui.turno-on.fingers:not(.turno-end) .pt-actions {
+    bottom:calc(var(--pt-pad) * 1.38 + 26px);left:calc(clamp(84px,27vw,120px) + 8px);
+    gap:6px;flex-direction:column;align-items:flex-end
+  }
+  #ui.turno-on.fingers:has(.pt-actions > :not([hidden])) .dash {
+    bottom:calc(var(--b) + var(--pt-pad) * 1.38 + 98px)
+  }
+  #ui.turno-on.fingers:has(.pt[data-stage=start],.pt-primary:not([hidden])) .dash {display:none}
+  #ui.turno-on .pt-actions [data-action=skip] {font-size:13px;order:-1}
+  #ui.turno-on.fingers .pt-hint {max-width:130px;padding-inline:10px;text-align:center}
+}
+@media(max-width:560px) and (max-height:639px) {
+  .pt[data-stage=ride]:has(.pt-caption:not([hidden])) .pt-distant {display:none}
+}
+@media(orientation:landscape) and (min-width:561px) {
+  #ui.turno-on.fingers .corner:has(.cdmx-radar) {width:88px}
+  #ui.turno-on.fingers:not(.turno-end) .pt-actions {
+    left:calc(var(--pt-pad) * 2 + 29px);right:calc(var(--pt-pad) * 2 + 29px)
+  }
+}
+@media(max-height:500px) and (orientation:landscape) {
+  #ui:is(.turno-on,.moto-pads).fingers {--pt-pad:clamp(54px,15vh,72px)}
+  #ui:is(.turno-on,.moto-pads).fingers .thumbs {bottom:calc(var(--b) + 10px)}
+  #ui.turno-on.fingers .corner:has(.cdmx-radar) {bottom:calc(var(--b) + var(--pt-pad) + 21px);width:78px}
+  #ui.turno-on.fingers .dash {bottom:calc(var(--b) + var(--pt-pad) * 1.38 + 22px)}
+  .pt-message {max-width:285px}
+  .pt:is([data-stage=paid],[data-stage=lead]) .pt-message {max-width:clamp(188px,29vw,245px)}
+  .pt:is([data-stage=paid],[data-stage=lead]) .pt-portrait {display:none}
+  .pt-frame {inset:17% 12% 21%}
+}
+
+/* The preview is centred on the WebGL viewport, including safe areas.
+   Keep its aspect and centre in sync with capture(g, true). */
+@media(max-aspect-ratio:4/5) {
+  .pt .pt-frame {
+    position:fixed;inset:50% 0 auto;height:125vw;transform:translateY(-50%);
+    box-shadow:0 0 0 100vmax #07110fa8
+  }
+  .pt-frame i {margin:7px}
+  #ui.turno-on.turno-end .bar {z-index:1}
+}
+/* A second thread in the phone, separate from Luz's invitation to race. */
+#ui .pt-invite {
+  position:absolute;bottom:65px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;justify-content:center;gap:9px;padding:9px 15px;
+  background:var(--pt-glass);color:var(--pt-mint);font-size:14px;font-weight:700;
+  border-radius:4px;white-space:nowrap;min-height:44px;box-shadow:var(--pt-shade)
+}
+.pt-invite svg {height:22px;width:22px}
+#ui .pt-album {position:absolute;inset:0;z-index:4;width:100%;height:100%;background:transparent;pointer-events:auto}
+#ui .pt-album > * {display:none}
+#ui .pt-album:is(:focus-visible,:hover) {box-shadow:inset 0 0 0 2px var(--pt-mint)}
+.pt-order:has(.pt-album) .pt-to span {color:var(--pt-mint);font-weight:650}
+#ui .pt-invite:hover {background:#073b33}
+@media(max-height:430px) and (min-width:620px) {
+  #ui .pt-invite {bottom:4px;left:0;transform:none;font-size:13px;padding:8px}
+}
+
+/* For Luz's two beeps use the real horn, including its normal pointer
+   capture. No button moves under the rider's steering or throttle thumb. */
+#ui .pt-from kbd {margin-left:9px;background:var(--pt-gold);color:var(--pt-dark)}
+#ui.turno-on.fingers .hud:has(.pt-honk) {
+  & .corner {visibility:hidden}
+  & .dash .tools {
+    display:flex!important;left:var(--left);right:auto;
+    bottom:calc(var(--b) + var(--pt-pad) * 1.38 + 25px)
+  }
+  & .tools > :not(.horn) {display:none!important}
+  & .tools .horn:not([hidden]) {
+    display:grid!important;background:var(--pt-gold);color:var(--pt-dark);
+    width:56px;height:56px;border-radius:50%
+  }
+  & .tools .horn.down {background:var(--pt-dark);color:var(--pt-gold)}
+}

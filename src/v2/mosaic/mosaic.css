@@ -1,0 +1,113 @@
+#ui.mosaic-active .pause .menu > :not(.first,.mosaic-menu,h2,.where),
+#ui.mosaic-active .hud > :is(.badge,.corner,.dock,.objective,.ms),
+#ui.mosaic-active .hud .bar > :not(.pauseb) { display:none!important }
+.mosaic-card,.mosaic-hud { --navy:#102f62; --jade:#00695e; --clay:#a23620; --paper:#fff5d9; --sun:#ffc455 }
+.mosaic-hud { position:absolute; inset:0; pointer-events:none; font-variant-numeric:tabular-nums }
+.mo-guide,#ui .mo-open {
+  position:absolute; display:flex; align-items:center; background:var(--paper); color:var(--navy);
+  border-radius:14px; overflow:hidden; box-shadow:0 5px 18px #130c2a52
+}
+.mo-guide { top:var(--top); left:var(--left); width:min(332px,100% - var(--left) - var(--right) - 56px); align-items:stretch }
+#ui .mo-aim {
+  flex:none; width:66px; background:var(--navy); display:grid; justify-items:center; align-content:center;
+  border-right:4px solid var(--sun); gap:3px; color:white; font-size:18px; font-weight:600; line-height:1
+}
+#ui .mo-aim:focus-visible { outline-offset:-4px }
+.mo-aim svg { width:34px; color:var(--sun) }
+.mo-guide div { display:grid; gap:2px; padding:8px 12px; line-height:1.1 }
+.mo-guide small,.mosaic-card header { text-transform:uppercase; letter-spacing:.1em; color:var(--clay); font-size:14px; font-weight:600 }
+.mo-guide strong { font-size:21px }
+.mo-guide div span { font-size:16px }
+.mo-mark { position:absolute; width:21px; height:21px; transform:translate(-50%,-50%) rotate(45deg);
+  background:var(--sun); border:4px solid var(--navy); box-shadow:0 0 0 2px white,0 2px 9px #1119; border-radius:4px }
+#ui .mo-open {
+  bottom:var(--bottom); left:50%; transform:translateX(-50%); width:max-content; max-width:90%;
+  background:var(--jade); color:white; border:2px solid var(--paper); font-size:21px; font-weight:600;
+  padding:10px 18px; min-height:50px; gap:10px
+}
+#ui.fingers .mo-open { bottom:calc(var(--bottom) + 128px) }
+#ui.fingers .mo-open kbd { display:none }
+
+#ui .mosaic-card {
+  pointer-events:auto; font:inherit; color:var(--navy); background:var(--paper); text-align:center; border:0;
+  width:min(396px,100% - 24px - var(--l) - var(--r)); max-height:calc(100% - 22px - var(--t) - var(--b));
+  padding:25px 20px 14px; border-radius:18px; box-shadow:0 12px 54px #04183070; touch-action:pan-y; overscroll-behavior:contain
+}
+.mosaic-card::backdrop { background:#06142b9e }
+.mosaic-card::before,.mo-mural::before,.mo-mural::after {
+  content:""; position:absolute; inset:0 0 auto; height:12px; background-color:var(--navy);
+  background-image:radial-gradient(circle, var(--sun) 2px,transparent 2.5px),
+    linear-gradient(45deg,transparent 40%,var(--paper) 40% 60%,transparent 60%),
+    linear-gradient(-45deg,transparent 40%,var(--paper) 40% 60%,transparent 60%); background-size:24px 12px
+}
+.mosaic-card header { letter-spacing:.15em }
+#ui .mosaic-card h2 { font-size:clamp(26px,8vw,36px); line-height:1.1; margin-top:4px; text-wrap:balance }
+.mo-samples,.mo-mural { display:flex; justify-content:center; align-items:center; margin:20px auto }
+.mo-samples svg { width:24%; transform:rotate(-11deg); box-shadow:0 3px 0 #921f0960 }
+.mo-samples svg:nth-child(2) { width:30%; margin:0 -6px; transform:none; z-index:1 }
+.mo-samples svg:last-child { transform:rotate(11deg) }
+.mo-mural { position:relative; padding:17px 4px; background:var(--navy); gap:3px; border-radius:6px;
+  box-shadow:0 0 0 3px var(--sun),0 6px 0 #bb4a29,0 11px 14px #87390636; overflow:hidden }
+.mo-mural::after { top:auto; bottom:0 }
+.mo-mural svg { width:32%; border:1px solid var(--paper) }
+.mo-copy { display:grid; gap:9px }
+#ui .mo-copy p { font-size:20px; line-height:1.18; text-wrap:pretty }
+.mo-copy small { font-size:17px; line-height:1.18; text-wrap:balance }
+.mo-copy strong { color:var(--jade); font-size:20px }
+.mo-copy .mo-score { font-size:35px; line-height:1 }
+.mo-copy footer { display:flex; gap:6px; flex-wrap:wrap }
+#ui .mo-copy button {
+  flex:1; padding:6px; font-weight:600; min-height:44px; border-radius:10px; font-size:18px; touch-action:pan-y; line-height:1.08
+}
+#ui .mo-copy button.mo-primary { flex-basis:100%; font-size:22px; color:white; background:var(--jade); min-height:50px }
+#ui .mo-copy button.mo-tip { color:white; background:var(--navy) }
+#ui .mo-copy button:hover,#ui .mo-aim:hover,#ui .mo-open:hover { filter:brightness(1.2) }
+#ui .mo-copy button:focus-visible { outline-color:var(--clay) }
+.mo-board,.mo-done {
+  width:min(100%,280px,36vh); margin:14px auto; background:#e7c9a3; padding:5px;
+  border-radius:7px; box-shadow:0 3px 0 #c17a48,0 7px 12px #91492a33
+}
+.mo-board { display:grid; gap:4px; grid-template-columns:1fr 1fr }
+#ui .mo-board button { position:relative; border-radius:3px; background:var(--navy); aspect-ratio:1 }
+#ui .mo-board button:focus-visible { outline:3px solid #aa301b; outline-offset:1px; z-index:1 }
+#ui .mo-board button:hover { filter:brightness(1.1) }
+#ui .mo-board button:active { filter:brightness(.85) }
+#ui .mo-board kbd {
+  position:absolute; top:4px; left:4px; font-size:16px; padding:3px 6px;
+  color:white; border:1px solid white; background:#0b234b; box-shadow:0 2px 4px #0004
+}
+.mo-board svg,.mo-done svg { width:100%; height:auto; overflow:hidden; border-radius:3px }
+.mo-help { display:flex; align-items:center; justify-content:center; gap:10px }
+.mo-hint svg { width:68px }
+@media (prefers-reduced-motion:no-preference) {
+  .mo-board svg { transition:transform .19s ease-out }
+  .mo-done,.mo-mural { animation:mo-set .36s ease-out }
+  @keyframes mo-set { from { transform:scale(.92); opacity:.6 } }
+}
+@media (max-width:370px) {
+  .mo-guide div { padding:6px 8px }
+  .mo-guide small { font-size:13px }
+  .mo-guide strong { font-size:18px }
+  #ui .mo-aim { width:54px }
+  #ui .mosaic-card { padding:21px 13px 11px }
+  #ui .mo-copy p { font-size:18px }
+  #ui .mo-copy button { font-size:16px }
+  .mo-copy { gap:6px }
+  .mo-hint svg { width:52px }
+}
+@media (max-height:520px) and (orientation:landscape) {
+  #ui.fingers .mo-open { bottom:var(--bottom); left:45%; max-width:calc(100% - 300px); font-size:18px }
+  #ui .mosaic-card[open] {
+    display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:22px; width:min(680px,100% - 24px - var(--l) - var(--r));
+    padding:20px 15px 10px
+  }
+  #ui .mosaic-card h2 { font-size:25px }
+  #ui .mo-copy p { font-size:18px }
+  #ui .mo-copy button { font-size:16px }
+  #ui .mo-copy button.mo-primary { font-size:19px; min-height:44px }
+  .mo-copy { gap:6px }
+  .mo-copy small { font-size:16px }
+  .mo-board,.mo-done { width:min(100%,100vh - 130px); margin:8px auto }
+  .mo-hint svg { width:51px }
+  .mo-samples,.mo-mural { margin:16px auto }
+}

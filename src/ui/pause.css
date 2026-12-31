@@ -1,0 +1,232 @@
+/* One scroll surface for the street index, journal and controls. Visits
+   restore this exact panel's scrollTop when a player closes a pavilion. */
+#ui .sheet.pause-screen {
+  --gap:min(2.2vmin,18px);
+  grid-template:minmax(0,1fr)/minmax(0,1fr);
+  padding:calc(var(--t) + var(--gap)) calc(var(--r) + var(--gap)) calc(var(--b) + var(--gap)) calc(var(--l) + var(--gap));
+  background:#041d20a6;backdrop-filter:none;-webkit-backdrop-filter:none
+}
+#ui .panel.pause {
+  --paper:#f7f0db;--ink:#153334;--deep:#092d2b;--brick:#b03621;--amber:#ffc647;
+  --muted:#475e58;--rule:#1533343b;--pad:clamp(17px,2.45vw,28px);--strip-space:14px;
+  --gold:var(--brick);--cream:var(--ink);--edge:var(--rule);
+  width:min(924px,100%);min-width:0;min-height:0;
+  display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);align-items:start;
+  color:var(--ink);background:var(--paper);border-radius:7px;
+  box-shadow:0 16px 50px #03171659,0 2px 0 #d2c9ac;
+  font:550 16px/1.28 var(--type);letter-spacing:-.012em;
+  scrollbar-color:#72847a var(--paper);scroll-padding-block:92px 12px;overflow-anchor:none
+}
+#ui .pause .pause-strip {
+  position:sticky;top:0;z-index:2;grid-area:1/1/2/-1;display:flex;align-items:center;
+  min-height:calc(44px + 2 * var(--strip-space));gap:clamp(16px,2.4vw,30px);
+  padding:var(--strip-space) calc(var(--pad) + 44px) var(--strip-space) var(--pad);
+  color:var(--paper);background:var(--deep)
+}
+#ui .pause .pause-strip h2 {
+  display:flex;align-items:center;gap:.29em;
+  font:900 clamp(32px,3.2vw,40px)/1 var(--type);letter-spacing:-.055em
+}
+#ui .pause .pause-strip h2::before {
+  content:"";flex:none;width:.095em;height:.69em;border-inline:.135em solid var(--amber)
+}
+#ui .pause .pause-strip .where {
+  flex:1;min-width:0;display:flex;align-items:baseline;gap:9px;
+  overflow-wrap:anywhere;font-size:14px;font-weight:500
+}
+#ui .pause .where strong {font-size:16px;font-weight:760;color:var(--amber)}
+#ui .pause .where span:not(:empty)::before {content:"/";margin-right:9px;color:#adc2b4}
+#ui .panel.pause > .x {
+  grid-area:1/1/2/-1;justify-self:end;position:sticky!important;top:var(--strip-space);right:auto;z-index:3;
+  width:44px;height:44px;color:var(--paper);background:none;border-radius:3px;
+  margin:var(--strip-space) calc(var(--pad) - 8px) 0 0
+}
+
+/* The two printed columns follow DOM order. The mission, visit and
+   activity modules continue to own their original native disclosures. */
+#ui .panel.pause .menu {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;
+  min-width:0;align-content:start;padding:calc(var(--pad) - 5px) var(--pad);
+  background:none;border-radius:0
+}
+#ui .panel.pause .menu > :is(.first,.pt-break,.pf-return,.pause-outings,[data-live-job],details),
+#ui:is(.pan-active,.mosaic-active,:has(.bici)) .panel.pause .menu > .item {grid-column:1/-1}
+#ui:is(.pan-active,.mosaic-active,:has(.bici)) .panel.pause .info :is(.light-mode,.pause-extras) {display:none}
+#ui .panel.pause .menu > * {min-width:0}
+#ui .panel.pause .menu > button {text-wrap:balance}
+#ui .panel.pause :is(.menu,.info) .item,#ui .panel.pause .menu details button,#ui .panel.pause summary {
+  border-radius:3px;min-height:44px;display:flex;align-items:center;
+  justify-content:space-between;text-align:left;gap:6px;
+  padding:7px 4px;font:680 15px/1.2 var(--type);letter-spacing:-.015em;color:var(--ink);
+  overflow-wrap:anywhere;touch-action:pan-y
+}
+#ui .panel.pause .menu button:disabled {color:#66736a;cursor:default}
+#ui .panel.pause .menu .first {
+  min-height:48px!important;margin:0 0 7px;padding:10px 16px;
+  color:var(--deep);font-size:19px;font-weight:850;background:var(--amber)
+}
+#ui .panel.pause .menu .first::after {
+  content:"";border-block:7px solid transparent;border-left:11px solid currentColor;margin-right:2px
+}
+#ui .panel.pause kbd {
+  font:700 12px/1 var(--type);min-width:18px;white-space:nowrap;
+  background:none;color:var(--muted);padding:4px 3px;border-radius:0;border-block-end:1px solid #15333470
+}
+#ui.fingers .panel.pause .menu kbd {display:none}
+#ui .panel.pause .menu :is(.pause-atlas,.pause-garage) {
+  color:var(--deep);font-weight:790;justify-content:start;gap:8px
+}
+#ui .panel.pause .menu :is(.pause-atlas,.pause-garage) svg {
+  width:21px;height:21px;flex:none;fill:none;stroke:currentColor;
+  stroke-width:1.85;stroke-linejoin:round;stroke-linecap:round
+}
+#ui .panel.pause .menu :is(.pause-atlas,.pause-garage) kbd {margin-left:auto}
+#ui .panel.pause .menu .item.pause-more {color:var(--brick);font-weight:780}
+#ui .panel.pause .pause-outings {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;
+  padding:3px 7px;margin:2px 0 5px;background:#15333409;
+  border-block:1px dashed var(--rule)
+}
+#ui .panel.pause .pause-outings > * {min-width:0}
+#ui .panel.pause .pause-outings > details {grid-column:1/-1}
+#ui .panel.pause .pause-outings > .item {font-size:14px;text-wrap:balance}
+#ui .panel.pause .menu > button[data-live-job] {color:var(--brick);font-weight:770}
+#ui .panel.pause .menu .pf-return {font-size:18px;font-weight:800;color:var(--brick)}
+#ui .panel.pause .menu > details {border:0}
+#ui .panel.pause .menu > .ms-menu {
+  border-top:1px solid var(--rule);margin-top:5px;padding-top:3px
+}
+#ui .panel.pause summary {cursor:pointer;list-style:none}
+#ui .panel.pause summary::-webkit-details-marker {display:none}
+#ui .panel.pause :is(.menu,.pause-outings) > details > summary {
+  padding-inline:4px!important;color:var(--brick)!important;font-weight:790!important
+}
+#ui .panel.pause summary::after,#ui .panel.pause .pf-return::after,#ui .panel.pause .pause-more::after {
+  content:"";flex:none;width:7px;height:7px;margin-right:4px;border:solid currentColor;
+  border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)
+}
+#ui .panel.pause details[open] > summary::after,
+#ui .panel.pause .pause-more[aria-expanded=true]::after {transform:translateY(2px) rotate(225deg)}
+#ui .panel.pause .pf-return::after {transform:rotate(-45deg)}
+#ui .panel.pause :is(.menu,.pause-outings) > details > p {
+  margin:0;padding:0 4px 8px;color:var(--muted);font:520 14px/1.35 var(--type)
+}
+#ui .panel.pause :is(.menu,.pause-outings) > details > div {font-size:14px}
+#ui .panel.pause :is(.menu,.pause-outings) > details > button {
+  width:100%;font-size:14px!important;padding-inline:14px 5px;border-left:2px solid var(--rule);border-radius:0
+}
+#ui .panel.pause :is(.menu,.pause-outings) > details > button[aria-pressed=true] {color:var(--brick);border-color:currentColor}
+#ui .panel.pause .menu .roam-menu > div {
+  padding:10px 8px 10px 14px;color:var(--muted);border-left:2px solid var(--rule);line-height:1.4
+}
+
+/* Selected options stay on the same baseline, with a brick ink underline. */
+#ui .panel.pause .info {
+  align-self:stretch;padding:0 var(--pad);margin-block:calc(var(--pad) - 5px);
+  min-width:0;border-left:1px solid var(--rule)
+}
+#ui .panel.pause .info summary {font-size:21px;font-weight:850;letter-spacing:-.035em;padding:4px 0}
+#ui .panel.pause .opt {
+  color:var(--muted);font-weight:600;font-size:14px;line-height:1.2;
+  grid-template-columns:85px minmax(0,1fr);gap:5px;margin:0;min-width:0
+}
+#ui .panel.pause .seg {
+  display:flex;min-width:0;flex-wrap:wrap;align-items:center;gap:0 8px;
+  background:none;padding:0;border-radius:0
+}
+#ui .panel.pause .seg button {
+  position:relative;padding:0 7px;min-width:44px;min-height:44px;
+  border-radius:3px;background:none;color:var(--muted);font-size:15px;font-weight:560;
+  letter-spacing:-.015em;touch-action:pan-y
+}
+#ui .panel.pause .seg button[aria-pressed=true] {color:var(--deep);font-weight:800}
+#ui .panel.pause .seg button[aria-pressed=true]::after {
+  content:"";height:3px;position:absolute;bottom:6px;left:6px;right:6px;background:var(--brick)
+}
+#ui .panel.pause .info .note {
+  margin:7px 0 0!important;max-width:42ch;color:var(--muted);font-size:13px;line-height:1.35;text-wrap:pretty
+}
+#ui .panel.pause .info .light-mode {width:100%;padding-inline:0}
+#ui .panel.pause .settings[open] + .light-mode {margin-top:9px}
+#ui .panel.pause :is(.light-mode,.roam-menu button[aria-pressed])::after {
+  content:"";width:40px;height:23px;flex:none;border-radius:15px;
+  background:radial-gradient(circle at 11.5px 50%,var(--paper) 8px,transparent 9px) #69726b
+}
+#ui .panel.pause :is(.light-mode,.roam-menu button)[aria-pressed=true]::after {
+  background:radial-gradient(circle at 28.5px 50%,var(--amber) 8px,transparent 9px) var(--deep)
+}
+@media(forced-colors:active){
+  #ui .panel.pause :is(.light-mode,.roam-menu button[aria-pressed])::after {
+    content:"";border:2px solid currentColor;width:17px;height:17px;
+    display:grid;place-items:center;line-height:1
+  }
+  #ui .panel.pause :is(.light-mode,.roam-menu button)[aria-pressed=true]::after {content:"✓"}
+}
+#ui .panel.pause .help {margin-top:6px;border-top:1px solid var(--rule);padding-top:5px}
+#ui .panel.pause .keys {font-size:14px;gap:8px 12px;color:var(--ink);overflow-wrap:anywhere}
+#ui .panel.pause .keys dt {gap:3px;color:var(--brick)}
+#ui .panel.pause .keys dd {line-height:1.25}
+#ui .panel.pause .pause-extras {
+  display:flex;justify-content:space-between;gap:12px;margin-top:6px;border-top:1px solid var(--rule)
+}
+#ui .panel.pause .pause-extras .item {color:var(--muted);font-weight:630;padding-inline:0}
+#ui .panel.pause .pause-credits::after {
+  content:"";width:7px;height:7px;border:solid currentColor;border-width:2px 2px 0 0;
+  transform:rotate(45deg);margin-right:4px;flex:none
+}
+
+@media(hover:hover){
+  #ui .panel.pause :is(button,summary):not(:disabled):hover {background-color:#15333410}
+  #ui .panel.pause .menu .first:hover {background:#ffd16c}
+  #ui .panel.pause > .x:hover {background:#fff2}
+}
+#ui .panel.pause :is(button,summary,a):focus-visible {
+  outline:2px solid var(--brick);outline-offset:-2px;border-radius:3px
+}
+#ui .panel.pause .menu .first:focus-visible {outline-color:var(--deep);outline-offset:2px}
+#ui .panel.pause > .x:focus-visible {outline-color:var(--amber)}
+
+@media(max-width:900px),(max-height:500px){
+  #ui .panel.pause .menu kbd {display:none}
+}
+@media(max-width:830px),(max-height:500px){
+  #ui .panel.pause {--pad:16px;--strip-space:6px;scroll-padding-top:72px}
+  #ui .panel.pause .menu {column-gap:10px}
+  #ui .panel.pause :is(.menu,.info) .item,#ui .panel.pause summary {font-size:14px}
+  #ui .panel.pause .menu .first {font-size:18px}
+  #ui .panel.pause .opt {grid-template-columns:76px minmax(0,1fr);font-size:13px}
+  #ui .panel.pause .seg {column-gap:3px}
+  #ui .panel.pause .seg button {padding-inline:5px;font-size:14px}
+}
+@media(max-width:710px) and (min-height:501px),(max-width:559px){
+  #ui .panel.pause {width:min(480px,100%);grid-template-columns:minmax(0,1fr)}
+  #ui .panel.pause .pause-strip {gap:14px}
+  #ui .panel.pause .pause-strip h2 {font-size:28px}
+  #ui .panel.pause .where {flex-direction:column;align-items:start;gap:2px;font-size:12px}
+  #ui .panel.pause .where strong {font-size:14px}
+  #ui .panel.pause .where span:not(:empty)::before {content:none}
+  #ui .panel.pause .info {border:0;border-top:1px solid var(--rule);margin:0 var(--pad);padding:4px 0 7px}
+  #ui .panel.pause .info summary {font-size:18px}
+  #ui .panel.pause .help,#ui .panel.pause .pause-extras {margin-top:2px;padding-top:2px}
+}
+@media(max-width:355px),(min-width:560px) and (max-width:765px) and (max-height:500px){
+  #ui .panel.pause {--pad:12px}
+  #ui .panel.pause .pause-strip {gap:10px}
+  #ui .panel.pause .menu {column-gap:5px}
+  #ui .panel.pause .opt {grid-template-columns:65px minmax(0,1fr);gap:2px}
+  #ui .panel.pause .seg button {font-size:13px;padding-inline:4px}
+  #ui .panel.pause .menu .item {padding-inline:2px}
+  #ui .panel.pause .menu .first {padding-inline:12px}
+  #ui .panel.pause .menu :is(.pause-atlas,.pause-garage) {gap:5px}
+  #ui .panel.pause .menu :is(.pause-atlas,.pause-garage) svg {width:18px;height:18px}
+  #ui .panel.pause .pause-outings {column-gap:7px;padding-inline:4px}
+}
+@media(max-height:500px){
+  #ui .panel.pause {--strip-space:3px}
+  #ui .panel.pause .pause-strip h2 {font-size:25px}
+  #ui .panel.pause .menu .first {min-height:44px!important}
+  #ui .panel.pause .info summary {font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){
+  #ui .pause-screen,#ui .pause-screen .panel.pause {animation:none}
+}

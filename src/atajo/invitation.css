@@ -1,0 +1,70 @@
+.aj-flag {
+  width: 1.3em; height: .84em; align-self: center;
+  display: inline-block; flex-shrink: 0; transform: skewX(-14deg);
+  background: conic-gradient(currentColor 25%, transparent 25% 50%, currentColor 50% 75%, transparent 75%) left top / .43em .43em;
+}
+#ui .aj-invite, #ui .aj-wait {
+  position: absolute; left: 50%; bottom: calc(var(--bottom) + 64px);
+  display: flex; align-items: center; gap: 12px;
+  min-height: 48px; padding: 8px 18px;
+  background: #092d2bf5; color: #fff8e8; border-left: 6px solid #ffbf29;
+  border-radius: 4px; box-shadow: 0 2px 0 #fff8e8bf, 0 3px 10px #00171160;
+  transform: translateX(-50%) skewX(-9deg);
+  font: italic 900 24px/1.1 Turno, "Barlow Condensed", sans-serif;
+  letter-spacing: .005em; text-align: left;
+}
+#ui .aj-invite > * { transform: skewX(9deg); }
+#ui .aj-invite .aj-flag { color: #ffbf29; font-size: 26px; }
+.aj-line { white-space: nowrap; }
+.aj-detail { display: block; font: 600 13px/1.35 var(--type); }
+#ui .aj-invite kbd { background: #ffbf29; color: #082c28; font-size: 18px; padding: 6px 9px; }
+#ui .aj-menu { display: grid; gap: 4px; grid-column: 1 / -1; }
+#ui .aj-menu .item { display: flex; align-items: center; gap: 10px; }
+#ui .aj-item svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+#ui .aj-menu kbd { margin-left: auto; }
+#ui.fingers :is(.aj-invite,.aj-menu) kbd { display: none; }
+#ui.atajo-on .panel.pause .menu > :not(.first,.aj-menu),
+#ui.atajo-on .panel.pause .info .pause-extras { display:none!important; }
+@media (min-width: 920px) and (min-height:501px) {
+  #ui.atajo-offer[data-mode=walk] .dock:has(>.pill:not([hidden])) {
+    left: calc(50% + 12px); right: auto; bottom: calc(var(--bottom) + 3px);
+  }
+  #ui[data-mode=walk] .dock:has(>.pill:not([hidden])) ~ .aj-invite {
+    left: auto; right: calc(50% + 8px); bottom: var(--bottom); transform: skewX(-9deg);
+  }
+}
+@media (hover:hover) {
+  #ui .aj-invite:hover { background:#14534b; }
+}
+@media (max-width: 710px), (orientation:portrait) {
+  #ui .aj-invite, #ui .aj-wait {
+    left: calc(var(--left) + 6px); top: calc(var(--top) + 96px); bottom: auto;
+    max-width: calc(100% - var(--left) - var(--right) - 66px);
+    transform: skewX(-9deg); font-size: 21px; gap: 8px; padding: 7px 12px;
+  }
+  #ui .aj-invite .aj-flag { font-size: 20px; }
+  .aj-detail { font-size: 12px; }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  #ui .aj-invite, #ui .aj-wait {
+    left: calc(50% - 21px); bottom: calc(var(--bottom) + 64px); top: auto; transform: translateX(-50%) skewX(-9deg);
+    font-size: 19px; padding: 6px 10px; max-width: 45vw;
+  }
+}
+@media (max-width: 355px) {
+  #ui .aj-invite .aj-flag { display: none; }
+  #ui .aj-invite { font-size: 19px; }
+}
+
+/* After skipping the delivery the player's still astride the motorcycle.
+   In landscape put the invitation between the thumbs, below the rider. */
+@media (orientation:landscape) {
+  #ui[data-mode=drive] .aj-invite { bottom:var(--bottom) }
+  #ui.moto-pads.fingers .aj-invite {
+    top:auto; left:50%; bottom:calc(var(--b) + 12px);
+    transform:translateX(-50%) skewX(-9deg)
+  }
+}
+@media (orientation:landscape) and (max-width:625px) {
+  #ui.moto-pads.fingers .aj-invite .aj-flag { display:none }
+}
