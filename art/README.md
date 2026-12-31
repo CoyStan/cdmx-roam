@@ -19,6 +19,8 @@ Run these commands at the repository root after `npm ci`. The game already uses 
 | [People and material sheets](humans) | `node scripts/bake-people.mjs` | [Character packs](../public/people) |
 | [Kits](models) and [street props](props) | `node scripts/bake-props.mjs` | [Street furniture](../public/props) |
 | [Stone, plaster and asphalt](tex) | `node scripts/bake-ground.mjs` | [Surface atlases](../public/ground) |
+| [Tree shapes and bark](../scripts/bake-flora.mjs) | `node scripts/bake-flora.mjs` with Playwright Chromium | [Trees](../public/flora) |
+| [Cloud layers](../scripts/sky_bake.mjs) | `node scripts/sky_bake.mjs` with Playwright Chromium | [Sky](../public/sky) |
 | [Archival meshes](base/landmarks) | `node scripts/detail-angel.mjs`, `node scripts/detail-bellas.mjs` or `node scripts/detail-catedral.mjs` | [Detailed monuments](../public/landmarks) |
 | [Castle](base/landmarks) and [the two original hill tiles](base/world) | `python3 scripts/bake-chapultepec.py` | Castle, collision fields and two world tiles. This special pass starts from the archived hill. Review overlaps with other map edits. |
 | [City sounds](../scripts/synthesize-city.py) | `python3 scripts/synthesize-city.py` then `node scripts/ui-audio.mjs` | [City bank](../public/ui/audio.bin) |
@@ -28,6 +30,26 @@ Python tools use the [map environment](../map/README.md). To inspect vehicle out
 
 The bundled [landmark models](../public/landmarks) are GLBs that can be opened directly in Blender. The [second set of landmarks](../src/v2/landmarks) is built in TypeScript. Use the [map guide](../map/README.md) when changing footprints or ownership of a building lot. A complete import from a different model collection needs an external `CDMX_MODELS` folder containing `assets/index.json` and `web/public/models/`.
 
-Only the optional full building-atlas pass requires Playwright Chromium (`npx playwright install chromium`), a working WebGL 2 context and local font files. Set `CDMX_FONTS` to a directory with Rubik-Bold.ttf, LinLibertine_RB_G.ttf, LinLibertine_RBI_G.ttf, GenBkBasBI.ttf and LinBiolinum_RB_G.ttf. These font sources are external. The street preview uses Sharp and works without Chromium or those files.
+## Letreros y fachadas / Signs and façades
+
+Para editar los letreros de **Tacos Don Beto** o **Café Jacaranda**, busca el nombre en [bake-facades.mjs](../scripts/bake-facades.mjs). Para probar una fachada de la Roma, busca `roma_brick`. Instala Chromium una vez. Estos ejemplos guardan las vistas previas en `.cache/` y dejan intacto `public/`.
+
+```sh
+npx playwright install chromium
+node scripts/bake-facades.mjs --only atlas --out .cache/signs
+node scripts/bake-facades.mjs --only roma_brick --preview .cache/roma
+```
+
+Abre `.cache/signs/signs.webp` y `.cache/roma/roma_brick.png`. La fachada requiere WebGL 2. Los letreros usan las tipografías incluidas en el juego. Al regenerarlos, las letras pueden verse distintas a las de la versión publicada. Para probar todos los edificios sin cambiar el juego, usa `node scripts/bake-facades.mjs --out .cache/facades`.
+
+With Chromium installed, the examples above generate the sign sheet and one Roma façade. Open `.cache/signs/signs.webp` and `.cache/roma/roma_brick.png`. Façades require WebGL 2. Use `--out .cache/facades` for a full build outside the game. The street preview at the top of this page only needs Sharp.
+
+The sign generator uses the game's [bundled typefaces](../public/ui) on a fresh clone. Lettering may differ from the shipped artwork. If you already have the original fonts locally, point `CDMX_FONTS` at their directory. It looks for `Rubik-Bold.ttf`, `LinLibertine_RB_G.ttf`, `LinLibertine_RBI_G.ttf`, `GenBkBasBI.ttf` and `LinBiolinum_RB_G.ttf` individually. Keep those local files out of your PR.
+
+## Texturas para celular / Mobile textures
+
+Si cambias `public/facades/signs.webp`, actualiza también `signs_1024.webp` con `node scripts/bake-mobile-textures.mjs`. El comando regenera varias texturas en `public/`. Revisa `git status` e incluye solo las que correspondan a tu cambio.
+
+After changing a full-size texture listed in [the mobile packer](../scripts/bake-mobile-textures.mjs), run `node scripts/bake-mobile-textures.mjs` and check the game on low quality. It writes smaller copies under `public/`. Review the diff and include only the matching variants.
 
 Please preserve [asset notices and provenance](../CREDITS.md). For a new model or texture, include the author, source, license, what you changed and an in-game screenshot.

@@ -1,4 +1,5 @@
-// Run against a served production build. Examples in SEGUNDA_VUELTA_QA.md.
+// After npm run build and npm run preview, run in another terminal with Playwright Chromium installed:
+// node scripts/test-atajo-browser.cjs --url http://127.0.0.1:4173/cdmx-roam/ --cases avenue
 // Each scenario opens a new isolated profile. Input is via the real controls.
 // New profiles cover old saves, corrupt preferences, storage quota and
 // a one-shot WebGL fault during startup. The RNG is seeded per page.

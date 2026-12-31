@@ -28,7 +28,7 @@ npm ci
 npm run dev
 ```
 
-Abre [localhost en el puerto 5199](http://127.0.0.1:5199/cdmx-roam/). El mapa, los personajes y los sonidos ya vienen listos. No necesitas claves, una cuenta de jugador, Python ni un servidor de puntos.
+Abre [el juego local](http://127.0.0.1:5199/cdmx-roam/) o prueba [la calidad baja](http://127.0.0.1:5199/cdmx-roam/?q=low) si tu equipo va lento. El mapa, los personajes y los sonidos ya vienen listos. No necesitas claves, una cuenta de jugador, Python ni un servidor de puntos.
 
 | Comando | Para qué sirve |
 | --- | --- |

@@ -1,5 +1,5 @@
 // Bakes the facade layers of the city from the modular building kits.
-// node scripts/bake-facades.mjs [--only name,name] [--preview dir]
+// node scripts/bake-facades.mjs [--only name,name] [--out dir] [--preview dir]
 // Each layer is one module (w metres wide) seen straight from the front:
 //   c<n>_<size>.webp  colour. Wall texels are neutral, so any stucco colour can tint them.
 //   n<n>_512.webp     tangent normal xy.
@@ -9,21 +9,28 @@ import { chromium } from "playwright";
 import { createServer } from "vite";
 import sharp from "sharp";
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
 
 import { project as ROOT, sourceDir } from "./source-paths.mjs";
 const KITS = sourceDir("CDMX_LIBRARY", "art/models");
 const TEX = sourceDir("CDMX_TEXTURES", "art/tex");
 const FONTS = sourceDir("CDMX_FONTS", ".sources/fonts");
-const OUT = sourceDir("CDMX_FACADES_OUT", "public/facades"), W = 1024, H = 768, STACK = 4;
-const argv = process.argv.slice(2), opt = (k) => { const i = argv.indexOf("--" + k); return i < 0 ? "" : argv[i + 1]; };
-const only = opt("only") && opt("only").split(","), preview = opt("preview");
+const { values: args } = parseArgs({ options: {
+  only: { type: "string" }, out: { type: "string" }, preview: { type: "string" },
+} });
+const only = args.only?.split(","), preview = args.preview;
+const OUT = args.out ? resolve(args.out) + "/" : sourceDir("CDMX_FACADES_OUT", "public/facades");
+const W = 1024, H = 768, STACK = 4;
+const fsUrl = (path) => "/@fs" + pathToFileURL(path).pathname;
 
 // --only street is independent of the building-kit inputs. Each 512px tile
 // contains a unique shop interior (320px), two 80px signs and a border.
 // Last row: stall signs, posters, postcards and the roll-up shutter.
 if (!only || only.includes("street")) {
-  await streetAtlas(opt("out") || OUT);
-  if (opt("only") === "street") process.exit(0);
+  await streetAtlas(OUT);
+  if (args.only === "street") process.exit(0);
 }
 
 async function streetAtlas(dir) {
@@ -402,7 +409,7 @@ const LAYERS = [
 
 const HTML = `<!doctype html><meta charset="utf-8"><body><script type="module">
 import * as T from "three"; import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"; import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-const W=${W}, H=${H}, SS=3, KITS="/@fs${KITS}", TEX="/@fs${TEX}";
+const W=${W}, H=${H}, SS=3, KITS="${fsUrl(KITS)}", TEX="${fsUrl(TEX)}";
 const r=new T.WebGLRenderer({antialias:false}); r.autoClear=false;
 const ld=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), tl=new T.TextureLoader();
 const tex=async(n,srgb)=>{const t=await tl.loadAsync(TEX+n+".png"); t.wrapS=t.wrapT=T.RepeatWrapping; if(srgb)t.colorSpace=T.SRGBColorSpace; t.generateMipmaps=true; t.minFilter=T.LinearMipmapLinearFilter; t.anisotropy=8; return t;};
@@ -513,10 +520,19 @@ window.bake=async(L)=>{
 document.title="ok";
 </script>`;
 
+// Keep the original faces when available, otherwise use the game's bundled fonts.
+function signFont(family, original, bundled) {
+  const url = existsSync(FONTS + original) ? fsUrl(FONTS + original) : "/ui/" + bundled;
+  return `@font-face{font-family:${family};src:url("${url}")}`;
+}
 const ATLAS = `<!doctype html><meta charset="utf-8"><style>
-@font-face{font-family:Rub;src:url("/@fs${FONTS}Rubik-Bold.ttf")} @font-face{font-family:Lib;src:url("/@fs${FONTS}LinLibertine_RB_G.ttf")} @font-face{font-family:LibI;src:url("/@fs${FONTS}LinLibertine_RBI_G.ttf")} @font-face{font-family:Bas;src:url("/@fs${FONTS}GenBkBasBI.ttf")} @font-face{font-family:Bio;src:url("/@fs${FONTS}LinBiolinum_RB_G.ttf")}
+${signFont("Rub", "Rubik-Bold.ttf", "archivo.woff2")}
+${signFont("Lib", "LinLibertine_RB_G.ttf", "barlow-SemiBold.woff2")}
+${signFont("LibI", "LinLibertine_RBI_G.ttf", "barlow-BoldItalic.woff2")}
+${signFont("Bas", "GenBkBasBI.ttf", "barlow-BlackItalic.woff2")}
+${signFont("Bio", "LinBiolinum_RB_G.ttf", "barlow-SemiBold.woff2")}
 body{margin:0;background:transparent}</style><canvas id="c" width="2048" height="2048"></canvas><script type="module">
-await Promise.all(["Rub","Lib","LibI","Bas","Bio"].map(f=>document.fonts.load("bold 40px "+f).catch(()=>{})));
+await Promise.all(["Rub","Lib","LibI","Bas","Bio"].map(f=>document.fonts.load("bold 40px "+f)));
 const c=document.getElementById("c"),x=c.getContext("2d"); const F={R:"Rub, Ubuntu",L:"Lib, 'DejaVu Serif'",I:"LibI, 'DejaVu Serif'",B:"Bas, 'DejaVu Serif'",O:"Bio, Ubuntu"};
 let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const S=[["TACOS DON BETO","R","#c8232c","#ffe9b0","#ffc93c"],["FARMACIA LA SALUD","R","#0d7a4f","#ffffff","#bfe8cf"],["ABARROTES LUPITA","R","#f2b61f","#a31621","#ffffff"],["Café Jacaranda","I","#4a2f6b","#f4e3ff","#c9a2ea"],
@@ -561,13 +577,24 @@ const pages = { "/facade": HTML, "/atlas": ATLAS };
 const server = await createServer({ configFile: false, root: ROOT, server: { host: "127.0.0.1", port: 5312, fs: { allow: [ROOT, KITS, TEX, FONTS] }, hmr: false }, cacheDir: ".cache/vite-bake", logLevel: "error", plugins: [{ name: "p", configureServer(s) { s.middlewares.use(async (q, a, next) => { const p = pages[q.url?.split("?")[0]]; if (!p) return next(); a.setHeader("content-type", "text/html"); a.end(await s.transformIndexHtml(q.url, p)); }); } }] });
 await server.listen(); const url = server.resolvedUrls.local[0];
 const browser = await chromium.launch({ args: ["--use-angle=gl-egl", "--ignore-gpu-blocklist", "--enable-gpu"] });
-const open = async (p) => { const page = await browser.newPage({ viewport: { width: 2048, height: 2048 } }); page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.log(m.text().slice(0, 1500)); }); page.on("pageerror", (e) => console.log(e.message)); await page.goto(url + p); await page.waitForFunction(() => document.title === "ok", null, { timeout: 120000 }); return page; };
+const open = async (p) => {
+  const page = await browser.newPage({ viewport: { width: 2048, height: 2048 } });
+  page.on("console", (m) => {
+    if (m.type() === "error" || m.type() === "warning") console.log(m.text().slice(0, 1500));
+  });
+  await Promise.race([
+    new Promise((_, reject) => page.once("pageerror", reject)),
+    page.goto(url + p).then(() => page.waitForFunction(() => document.title === "ok", null, { timeout: 120000 })),
+  ]);
+  return page;
+};
 mkdirSync(OUT, { recursive: true });
+if (preview) mkdirSync(preview, { recursive: true });
 if (!only || only.includes("atlas")) {
   const p = await open("atlas"), b = Buffer.from((await p.evaluate(() => document.getElementById("c").toDataURL("image/png"))).split(",")[1], "base64");
   await sharp(b).webp({ quality: 88, alphaQuality: 95, effort: 6 }).toFile(OUT + "signs.webp"); if (preview) writeFileSync(preview + "/atlas.png", b); await p.close();
 }
-if (!only || only.some((n) => n !== "atlas")) {
+if (!only || only.some((n) => n !== "atlas" && n !== "street")) {
   const p = await open("facade"), raw = [];
   for (const L of LAYERS) {
     if (only && !only.includes(L.id)) continue;

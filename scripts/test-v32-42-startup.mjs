@@ -11,6 +11,21 @@ const { values } = parseArgs({ options: {
 } });
 const cache = new Map(), previousPaths = new Set();
 
+// If a file was absent at build time it can be missing from both Vite hashes.
+// Check the independently supplied indexes used when exploring the city.
+function checkCity(dir, paths) {
+  const { chunks } = JSON.parse(readFileSync(resolve(dir, "world/world.json"), "utf8"));
+  const { heroes } = JSON.parse(readFileSync(resolve(dir, "landmarks/landmarks.json"), "utf8"));
+  const requireFile = key => assert(paths.has(key), "Missing city file " + key);
+  assert(chunks.length && heroes.length, "Empty city index");
+  for (const [x, z] of chunks) requireFile(`world/c_${x}_${z}.bin`);
+  for (const { id, lod1 } of heroes) {
+    requireFile(`landmarks/${id}.glb`);
+    if (lod1) requireFile(`landmarks/${id}.lod1.glb`);
+  }
+  return { chunks: chunks.length, landmarks: heroes.length };
+}
+
 function checkBuild(dir) {
   const html = readFileSync(resolve(dir, "index.html"), "utf8");
   const [, base, entry] = html.match(/<script[^>]+src="([^"]*\/)assets\/([^"/]+\.js)"/) ?? [];
@@ -34,7 +49,10 @@ function checkBuild(dir) {
     const path = resolve(file.parentPath, file.name);
     const key = relative(dir, path).replaceAll("\\", "/");
     if (key === "index.html" || key.startsWith("assets/")) continue;
-    const digest = createHash("sha256").update(readFileSync(path)).digest("hex");
+    const data = readFileSync(path);
+    assert(data.length, "Empty public file " + key);
+    assert(!data.toString("ascii", 0, 48).startsWith("version https://git-lfs.github.com/spec/"), "Unresolved Git LFS pointer " + key);
+    const digest = createHash("sha256").update(data).digest("hex");
     const url = base + key + "?v=" + main[key];
     const expected = base + key + "?v=" + digest.slice(0, 16);
     assert.equal(url, expected, "Stale main bundle URL for " + key);
@@ -56,7 +74,8 @@ function checkBuild(dir) {
     assert(paths.has(key), "Missing public file " + key);
     previousPaths.add(key);
   }
-  console.log(JSON.stringify({ entry, tile, count: paths.size, workerPacks, reused, changed }));
+  const city = checkCity(dir, paths);
+  console.log(JSON.stringify({ entry, tile, count: paths.size, workerPacks, ...city, reused, changed }));
 }
 
 if (values.previous) checkBuild(resolve(values.previous));
