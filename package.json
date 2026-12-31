@@ -11,7 +11,7 @@
     "bake": "python3 scripts/bake_city.py --out-dir=.cache/world",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "test": "node --test --test-concurrency=1 \"scripts/test-segunda-*.mjs\" \"scripts/test-atajo-*.mjs\" scripts/test-primer-chapter.mjs scripts/test-turno-route.mjs scripts/test-street.mjs \"server/fierro-viejo/test/*.test.mjs\"",
-    "check": "npm run typecheck && npm test && npm run build && node scripts/test-v32-42-startup.mjs --dist dist"
+    "check": "npm run typecheck && node scripts/landmark-walls.mjs --check && npm test && npm run build && node scripts/test-v32-42-startup.mjs --dist dist"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

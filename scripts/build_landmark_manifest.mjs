@@ -39,8 +39,10 @@ registerHooks({
     return next(spec, context);
   },
   load(url, context, next) {
-    if (url.endsWith("/scripts/region.json"))
-      return { format: "module", source: "export default " + JSON.stringify(region), shortCircuit: true };
+    if (url.endsWith(".json"))
+      return { format: "module", source: "export default " + JSON.stringify(JSON.parse(readFileSync(new URL(url), "utf8"))), shortCircuit: true };
+    if (url.endsWith("/core/asset.ts"))
+      return { format: "module", source: "export const asset = path => path", shortCircuit: true };
     if (!url.endsWith(".ts")) return next(url, context);
     const source = readFileSync(new URL(url), "utf8")
       .replace("import.meta.glob", "globalThis.landmarkImports")
@@ -49,7 +51,7 @@ registerHooks({
   },
 });
 globalThis.fetch = async path => {
-  assert.match(path, /^(world\/c_-?\d+_-?\d+|landmarks\/fields)\.bin$/);
+  assert.match(path, /^(?:world\/c_-?\d+_-?\d+\.bin|world\/landmark_manifest\.json\.gz|landmarks\/(?:fields|v2-walls)\.bin)$/);
   return new Response(readFileSync(root + "public/" + path));
 };
 const { loadV2Packs, playableArea } = await import("../src/v2/loadV2Packs.ts");
@@ -347,7 +349,7 @@ def model(info, raw):
 
 meta = read()
 jobs = []
-with ThreadPoolExecutor(4) as pool:
+with ThreadPoolExecutor(3) as pool:
     for _ in range(meta['counts']['active']):
         info, size = read()
         jobs.append(pool.submit(model, info, stream.read(size)))
@@ -523,40 +525,26 @@ const fixed = (n, digits=2) => n.toLocaleString("en-US", { minimumFractionDigits
 const row = (label, m) => [
   label, m.sites, m.touched, m.fully_removed, fixed(m.area_removed_m2), fixed(m.net_saved_m2),
 ].join(" | ");
-const hotel = old_buildings.filter(b => b.rectangle_ids.includes("hotel_camino_real_polanco"))
-  .sort((a,b) => b.area_m2 - a.area_m2)[0];
 const translated = manifest.landmarks.filter(r => r.internal_offset?.x || r.internal_offset?.z);
 const yawOnly = manifest.landmarks.filter(r => r.internal_offset_detected && !translated.includes(r));
 const audit = [
-  "# CDMX Roam V2.5 landmark audit",
+  "# CDMX Roam landmark audit",
   "",
-  "Keep the existing pivots. The playable catalog has " + counts.playable_catalog + " landmarks. " +
+  "The playable catalog has " + counts.playable_catalog + " landmarks. " +
     counts.v2_replacement + " receive V2 models and " + counts.legacy + " keep their detailed GLBs. " +
-    counts.v2_new + " additions bring the active total to " + counts.active + ". No GPS overrides were applied.",
+    counts.v2_new + " additions bring the active total to " + counts.active + ".",
   "",
   "## Building subtraction",
   "",
-  "Across " + summary.chunks + " chunks and " + fixed(summary.buildings,0) + " generic rings, the runtime removed " +
-    old.deleted + " buildings covering " + fixed(old.removed_m2) + " m². Only " + fixed(old.rectangle_overlap_m2) +
-    " m² intersected the oriented lots. Collateral loss was " + fixed(old.collateral_m2) + " m², including " +
-    old.zero_overlap + " buildings with zero intersection.",
+  "The audit checked " + fixed(summary.buildings,0) + " buildings in " + summary.chunks + " tiles.",
+  index.landmarkSubtraction
+    ? "The city already excludes reserved lots. The table measures additional overlap on the current tiles."
+    : "The runtime removed " + old.deleted + " buildings covering " + fixed(old.removed_m2) + " m².",
   "",
   "| Exclusion scope | Sites | Buildings hit | Fully lost | Removed m² | Net saved m² |",
   "|---|---:|---:|---:|---:|---:|",
-  "| Runtime whole-building deletion | " + counts.declared_lots + " | " + old.deleted + " | " + old.deleted + " | " + fixed(old.removed_m2) + " | 0.00 |",
-  ...[["Same lots, mesh subtraction",summary.declared_sites],["All new sites",fresh],
+  ...[["Declared lots",summary.declared_sites],["All new sites",fresh],
     ["All V2 models",summary.all_v2],["Entire active manifest",all]].map(([label,m]) => "| " + row(label,m) + " |"),
-  "",
-  "**All " + counts.v2_new + " new sites save " + fixed(fresh.net_saved_m2,6) + " m² net.** " +
-    fresh.previously_deleted_surviving + " of the original " + old.deleted + " retain area (" +
-    fresh.previously_deleted_untouched + " untouched, " + (fresh.previously_deleted_surviving-fresh.previously_deleted_untouched) +
-    " partially clipped). They retain " + fixed(fresh.retained_from_old_m2) + " m². Another " + fresh.additional_hits +
-    " buildings lose " + fixed(fresh.additional_loss_m2) + " m². Applying every manifest polygon saves " +
-    fixed(all.net_saved_m2,6) + " m² net and leaves " + all.previously_deleted_surviving + " original victims with positive area.",
-  "",
-  "Hotel Camino Real, chunk and ring " + hotel.building + ", illustrates the cost. Its lot overlapped " +
-    fixed(hotel.rectangle_overlap_m2) + " m² of a " + fixed(hotel.area_m2) + " m² building. The mesh cuts " +
-    fixed(hotel.mesh_overlap_m2) + " m² and retains " + fixed(hotel.retained_m2) + " m².",
   "",
   "These are alternative runs on the same baked rings. Shapely subtracts the union of intersecting footprints per building, retaining every positive-area fragment. " +
     summary.repaired_rings + " invalid packed rings were repaired with buffer(0). Areas sum per building. Already excluded pre-bake buildings cannot be recovered here.",
@@ -580,9 +568,8 @@ const audit = [
   "## Geometry and use",
   "",
   "- " + translated.length + " models translate a shared child and " + yawOnly.length + " more supply yaw alone. " +
-    "unam.ts shifts the stadium bowl by (-78.58, 12.55) m. unam_campus_extra.ts shifts the tower by (-57.05936, -48.026) m onto its pin. " +
-    "polanco.ts supplies Soumaya’s 0.72 rad yaw. Applying these corrections again would misplace the meshes.",
-  "- Node runs the TypeScript registry, including its original reserveLots callback, loaded-chunk elevations and full Three.js transforms. " +
+    "The mesh geometry already includes those transforms.",
+  "- Node loads the TypeScript registry with the shipped elevations, collision data and Three.js transforms. " +
     "The catalog is public/landmarks/landmarks.json. Legacy GPS values invert its rounded pivots. Markers stay at runtime coordinates.",
   "- Exclusions union projected solid triangles clipped above 0.30 m from each mount, omitting identified water, sprays and foliage. " +
     "Local [x,z] MultiPolygons preserve holes and separate parts on a 1 mm grid. Walls use closed contours at 1.20 m clipped to the projection. " +
@@ -591,7 +578,7 @@ const audit = [
     "Route connectivity and moving obstacles are untested.",
   "",
   "Reproduce with node scripts/build_landmark_manifest.mjs using Node 22.15+, installed project dependencies and Python with NumPy and Shapely 2.1+. " +
-    "PYTHON can override the sibling audit environment. The JSON includes all old victims keyed by chunk and zero-based ring.",
+    "Activate the map environment or set PYTHON to its interpreter. Results are written to .cache/registry/.",
   "",
 ].join("\n");
 const data = JSON.stringify(manifest) + "\n";

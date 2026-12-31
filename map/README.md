@@ -57,4 +57,19 @@ The compressed JSON Lines files contain one array per line, with geographic coor
 
 Set `CDMX_MAP` to test a different complete layer directory or `CDMX_CANOPY` to replace only the raster directory. To refresh the five JSON Lines layers from external archives, install `osmium` in the same environment. Set `CDMX_SOURCES` to a folder containing `data_sim/raw/osm/cdmx_rim.osm.pbf` and the prepared `raw/v3_buildings/detail.jsonl` and `mid.jsonl` files. Run `python scripts/extract.py` and review `.cache/new-map`. The expected upstream columns and height conversion are in [extract.py](../scripts/extract.py). The included layers already contain the inputs needed for a bake.
 
-For a landmark footprint change, run `node scripts/build_landmark_manifest.mjs` with the Python environment active. Inspect `.cache/registry/`, the [arrival points](../scripts/landmark_arrivals.json), lot reservations and collision fields together. The bake checks the uncompressed registry against `MANIFEST_SHA` in the generator. Update the pinned data and digest together after verifying the changed geometry. Keep [licenses and credits](../CREDITS.md) with map changes.
+## Un edificio a la vez / One building at a time
+
+Para cambiar un color o una ventana del Edificio Basurto, empieza en [roma_condesa.ts](../src/v2/landmarks/roma_condesa.ts) y prueba el resultado con `npm run dev`. Si las paredes conservan su forma y posición puedes enviar el cambio visual sin regenerar la ciudad.
+
+Si cambias la forma del edificio a nivel de calle, revisa también por dónde puede caminar el jugador. Con el entorno de Python activo, corre estos comandos desde la raíz del repo.
+
+```sh
+node scripts/build_landmark_manifest.mjs
+node scripts/landmark-walls.mjs --only edificio_basurto
+```
+
+Abre `.cache/registry/landmark_manifest_audit.md`. El primer comando analiza los edificios registrados y genera un archivo JSON con las formas propuestas. El segundo toma solo el edificio elegido y genera `.cache/registry/v2-walls.bin` con los demás contornos intactos. Ambos dejan la ciudad publicada sin cambios. Para una prueba local, copia ese archivo a `public/landmarks/`, reinicia Vite y recorre el perímetro a pie. Revisa las esquinas, las entradas y el punto de llegada.
+
+For an existing TypeScript landmark, change its model and run the commands above to stage a collision preview. Use the registered site ID. Run `node scripts/landmark-walls.mjs` without arguments to rebuild the reviewed contours from [the checked-in registry](landmarks/landmark_manifest.json.gz). This step needs only Node. `npm run check` compares them with the in-game walls.
+
+A full audit recalculates arrival points and can pick up unrelated model changes. Review the selected row in `.cache/registry/landmark_manifest.json` alongside the [arrival points](../scripts/landmark_arrivals.json), neighboring lots and collision fields. Keep edits scoped to the affected site. A permanent footprint change needs the reviewed registry, the matching `MANIFEST_SHA` of its uncompressed bytes in [bake_city.py](../scripts/bake_city.py) and the affected game files. New sites also need a registry entry and the corresponding map and collision updates. Include [sources and credits](../CREDITS.md) with map changes.
