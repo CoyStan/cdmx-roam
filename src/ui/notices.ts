@@ -43,8 +43,7 @@ function createLane() {
         const pending = queue.findIndex((item, i) => i > 0 && item.kind === kind);
         if (pending > 0) queue.splice(pending, 1);
       }
-      if (kind === "pedals") queue.unshift({ kind, copy, seconds });
-      else queue.push({ kind, copy, seconds });
+      queue.push({ kind, copy, seconds });
     }
     render();
   }

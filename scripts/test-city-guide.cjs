@@ -43,11 +43,14 @@ async function check(browser,url,cases=["desk","phone","phone-small","phone-land
      await visible(".bar .pauseb");await delay(1100);
      await tap(".bar .pauseb");await visible(".pause .first");await shot("pause");
      if(!after){
+       await tap(".pt-start");
+       await visible(".pt [data-action=skip]");
+       await tap(".bar .pauseb");
+       await visible(".pt-leave");
        assert(await p.locator(".pause-more").isHidden(),"Side jobs appeared during Primer turno");
-       const assist=p.locator(".pt-assist"), initial=await assist.getAttribute("aria-checked");
-       await tap(".pt-assist");await shot("shift");
-       assert.notEqual(await assist.getAttribute("aria-checked"),initial);
-       await tap(".pt-assist");await tap(".pause .first");await tap(".pt [data-action=skip]");await delay(380);await tap(".bar .pauseb");
+       assert.equal(await p.locator(".pt-assist").count(),0);
+       await shot("shift");
+       await tap(".pause .first");await tap(".pt [data-action=skip]");await delay(380);await tap(".bar .pauseb");
      }
      const more=p.locator(".pause-more"), outings=p.locator(".pause-outings");
      assert.equal(await more.getAttribute("aria-expanded"),"false");

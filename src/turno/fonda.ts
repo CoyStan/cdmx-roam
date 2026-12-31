@@ -44,7 +44,7 @@ function visitor(g: Game, busy?: () => boolean) {
     if (d2 > (walking ? 5.6**2 : 10**2)) greeted = false;
     // A cut to the viewfinder owns even its first, zero-duration frame.
     // The host's activity checks are installed after the cart at boot.
-    if (d2 > 10**2 || (!walking && g.mode !== "drive") || opening || g.bikeGuide || g.handoff ||
+    if (d2 > 10**2 || (!walking && g.mode !== "drive") || opening || g.missionDrive || g.handoff ||
         g.photo || g.audienceSpace || g.portraitSpace || (dt > 0 && !g.paused && busy?.())) {
       dwell = 0;
       visit.hello = visit.laugh = Infinity;
@@ -215,7 +215,7 @@ export function createFonda(g: Game, prepareProp?: (mesh: Mesh) => void, busy?: 
   const slot = turnoSlot(g, "cook");
   let vendor: Awaited<ReturnType<typeof cityCrowd>> | undefined;
   let age = 3, disposed = false, who = -1;
-  let previous: Game["bikeGuide"];
+  let previous: Game["missionDrive"];
   cityCrowd(g).then(crowd => {
     if (disposed) return;
     who = crowd.bodies.findIndex(b => b.id === "taquero");
@@ -227,8 +227,8 @@ export function createFonda(g: Game, prepareProp?: (mesh: Mesh) => void, busy?: 
 
   function update(dt: number) {
     if (disposed) return;
-    if (g.bikeGuide && previous !== g.bikeGuide) age = 0;
-    previous = g.bikeGuide;
+    if (g.missionDrive?.kind === "turno" && previous !== g.missionDrive) age = 0;
+    previous = g.missionDrive;
     age += dt;
     contacts.update();
     const dx = g.camera.position.x - cook.x, dz = g.camera.position.z - cook.z;

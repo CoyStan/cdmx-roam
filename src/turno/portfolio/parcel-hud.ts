@@ -9,9 +9,9 @@ import type { Line } from "./copy";
 import type { RideId } from "./wallet";
 import "./parcel.css";
 
-export type ParcelAction = "leave" | "handoff" | "next" | "guide" | "reset" | "options";
+export type ParcelAction = "leave" | "handoff" | "next" | "reset" | "options";
 export type RideView = {
-  loading: boolean; underway: boolean; near: boolean; slow: boolean; stuck: boolean; guided: boolean;
+  loading: boolean; underway: boolean; near: boolean; slow: boolean; stuck: boolean;
   clock: number; distance: number; pickup?: number; seen: boolean; collected: boolean;
   from: string; note?: Line; result?: Line; added?: number; temporary?: boolean;
 };
@@ -29,8 +29,8 @@ export function createParcelHud(g: Game, nav: Navigator, id: RideId, cargo: HTML
     if (shortcut) c.setAttribute("aria-keyshortcuts",shortcut);
     return c;
   }
-  const guide = command("guide","R"), reset = command("reset","Z"), options = command("options","B");
-  const heading = el("pf-head","div",label,stats), tools = el("pf-toggles","div",guide,options);
+  const reset = command("reset","Z"), options = command("options","B");
+  const heading = el("pf-head","div",label,stats), tools = el("pf-toggles","div",options);
   const meter = el("pf-loadout","div",heading,cargo,tools);
   const arrow = el("","i"), next = el("","b"), gps = el("pf-turn","div",arrow,next);
   const from = el("","strong"), message = el("","span"), chip = el("pf-call","div",from,message);
@@ -95,11 +95,6 @@ export function createParcelHud(g: Game, nav: Navigator, id: RideId, cargo: HTML
       action.disabled = !v.slow;
       put(action, v.slow ? text("Entregar","Deliver") : text("Frena","Brake"));
     }
-    const assisted = String(v.guided);
-    if (guide.getAttribute("aria-pressed") !== assisted) guide.setAttribute("aria-pressed",assisted);
-    put(guide,v.guided ? text("Guía ✓","Assist ✓") : text("Guía","Assist"));
-    const name = text("Dirección asistida","Steering assist");
-    if (guide.getAttribute("aria-label") !== name) guide.setAttribute("aria-label",name);
     const note = v.loading ? "" : stop ? job.arrived[lang] : v.note?.[lang] ??
       (v.underway ? "" : (film ? text("¡Dale gas! ","Hit the gas! ") : text("Dale suave al gas. ","Easy on the gas. "))+
         job.moving[lang]);

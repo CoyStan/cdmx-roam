@@ -13,9 +13,15 @@ Recorre la Ciudad de México en el navegador, a pie o al volante. Pasa de Polanc
 - En el Atlas, toca un nombre para ver su ubicación. Elige **Marcar ruta** o **Ir ahora**. Pliega el índice para ver más calles.
 - Escritorio y celular, español e inglés.
 
+## Paseo libre
+
+Pulsa **Jugar** para salir a la calle. En la Roma Norte hay un deportivo junto a la panadería. Súbete con **E** o con el botón **Subir**. En **Pausa** están los encargos y las carreras. Con **J** también puedes retar a Luz a ver quién se sabe el mejor atajo.
+
+Los peseros se detienen donde les hacen la parada. Si tomas un coche ocupado o chocas fuerte con dos vehículos en pocos segundos, puede seguirte una patrulla. Mantén **X** o deja el dedo sobre el ojo de la cámara para mirar atrás. Piérdela entre las calles o detente tres segundos para salir con una advertencia.
+
 ## Segunda vuelta
 
-Entra a **Paseo libre** y presiona **J** para retar a Luz. En celular toca **¿Te sabes un atajo?** o elige **Pausa → Corre contra Luz en Roma**. La salida está en Querétaro y Orizaba. En Córdoba puedes doblar con ella o seguir por la avenida. Fíjate dónde vuelves a ver el Vocho naranja.
+En paseo libre presiona **J** o elige **Pausa → Corre contra Luz en Roma**. La salida está en Querétaro y Orizaba. En Córdoba puedes doblar con ella o seguir por la avenida. Fíjate dónde vuelves a ver el Vocho naranja.
 
 - **R** pide la revancha. **Q** deja la carrera. Si te saltaste una puerta, suelta el acelerador y usa **Z** cuando aparezca la opción de volver a la pista.
 - Después de ganar, **B** marca la carrera nocturna en el Zócalo.
@@ -25,14 +31,14 @@ Entra a **Paseo libre** y presiona **J** para retar a Luz. En celular toca **¿T
 
 Llegaste ayer a la Ciudad de México. El lunes tienes tu primera sesión de fotos. Hoy te prestaron una moto y te toca llevarle unos chilaquiles a Luz Tapia.
 
-En una partida nueva, elige **Aceptar pedido** para salir de la fonda en Orizaba o **Paseo libre** para recorrer la ciudad a pie. Si ya jugabas antes, **Continuar** conserva tu partida. Elige **Primer turno** en la portada o en Pausa para probar el reparto. El enlace `?turno=1` da prioridad al capítulo y respeta una entrega pendiente.
+Elige **Pausa → Primer turno** para salir de la fonda de Orizaba. Si quieres abrir el juego directamente en el pedido, añade `?turno=1` a la dirección. Los avances se conservan en el navegador.
 
 1. Mantén **W**, **↑** o **Gas** para arrancar. Puedes salir en cuanto veas la moto. El reloj de la propina empieza al avanzar.
-2. Con la ayuda activada, pulsa **D**, **A** o la flecha indicada al acercarte a cada vuelta. Para manejar sin ayuda, cambia **Ayuda para girar** en Pausa. Usa **V** o el botón del ojo para cambiar la vista.
+2. Frena antes de las esquinas y gira con **A** o **D**, las flechas o los botones de la pantalla. El GPS marca la ruta. Tú controlas la velocidad y la dirección. Pulsa **V** o toca el ojo para cambiar de vista.
 3. Sigue al Vocho naranja. Si te pasas o te atoras, pulsa **Z** cuando aparezca el aviso o elige **Pausa → Volver a la ruta**. Frena con **S**, **↓** o **Freno**. Al detenerte junto a Luz, pulsa **E** o **Entregar**. Recibirás $85 aunque llegues tarde.
-4. Si quieres tomar la foto, elige **Encuadrar**, arrastra o usa las flechas y pulsa **E** o **Tomar foto**. Puedes seguir con Luz, marcar la ruta al Zócalo o seguir por tu cuenta. En paseo libre, mantén presionada la dirección para girar.
+4. Si quieres tomar la foto, elige **Encuadrar**, arrastra o usa las flechas y pulsa **E** o **Tomar foto**. Puedes seguir con Luz, marcar la ruta al Zócalo o seguir por tu cuenta.
 
-Antes de arrancar, **Q** o **Paseo libre** te dejan en la moto. Durante el reparto, usa **Pausa → Salir del reparto**. Si cierras la pestaña a medio camino, **Continuar** te lleva a un tramo seguro.
+Antes de arrancar, **Q** o **Paseo libre** te dejan en la moto. Durante el reparto, usa **Pausa → Salir del reparto**. Si cierras la pestaña a medio camino, **Retomar primer turno** te lleva a un tramo seguro. **Jugar** sigue abriendo el paseo libre.
 
 Después de entregar, abre **Pausa → Primer turno** para descargar la última foto, consultar tus ingresos, buscar a tus contactos o repetir la entrega. En paseo libre, **Ver mi foto en Foto Roma** marca la ruta a la vitrina de Orizaba y Zacatecas. La foto se queda en tu navegador. Repetir el retrato reemplaza la copia anterior. Los encargos de Foto Roma, la foto en movimiento y el álbum de Nico se guardan por separado.
 
@@ -71,6 +77,9 @@ npm run preview
 | Shift / Espacio | Correr / saltar o freno de mano |
 | E | Subir o bajar del vehículo |
 | V | Primera o tercera persona |
+| X | Mantener para mirar atrás al manejar |
+| J | Correr contra Luz |
+| F2 | Mostrar u ocultar la interfaz en paseo libre |
 | G / Shift+G | Cambiar el clima / abrir el Atlas |
 | T / Shift+T | Tour cinematográfico / cambiar la hora |
 | ← / → | Parada anterior o siguiente en el tour |

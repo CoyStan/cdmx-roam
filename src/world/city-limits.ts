@@ -141,12 +141,20 @@ export class CityLimits {
     return { ...p, ...this.street(p) };
   }
 
+  // Alert drivers before the edge of the loaded map. The hard boundary
+  // still prevents a fall, but only the player turns or slows the vehicle.
+  warnDriver(p: Point, vx: number, vz: number) {
+    const speed = Math.hypot(vx, vz);
+    if (speed < .05 || this.contains(p.x, p.z, inset + 30 + speed * 1.45, true)) return;
+    if (!this.contains(p.x + vx * 1.45, p.z + vz * 1.45, inset + 30, true)) this.warn();
+  }
+
   // Return the yaw correction and velocity scale. Use a stable turn
   // direction for head-on approaches, even with continuous forward input.
-  steer(p: Point, vx: number, vz: number, dt: number, car = false) {
+  steer(p: Point, vx: number, vz: number, dt: number) {
     const speed = Math.hypot(vx, vz);
     if (speed < .05) return;
-    const range = inset + (car ? 30 + speed * 1.45 : 13);
+    const range = inset + 13;
     if (this.contains(p.x, p.z, range, true)) { this.turning = 0; return; }
     let closest = range, nx = 0, nz = 0;
     for (const side of this.sides) {
@@ -162,8 +170,8 @@ export class CityLimits {
     const strength = clamp((range - closest) / (range - inset), 0, 1);
     const angle = Math.atan2(vz * nx - vx * nz, vx * nx + vz * nz);
     this.turning ||= Math.sign(angle) || 1;
-    const yaw = this.turning * Math.min(Math.abs(angle), dt * (car ? 2.4 : 5) * (.25 + strength));
-    return { yaw, scale: Math.exp(-dt * strength * (car ? 4 : 6)) };
+    const yaw = this.turning * Math.min(Math.abs(angle), dt * 5 * (.25 + strength));
+    return { yaw, scale: Math.exp(-dt * strength * 6) };
   }
 }
 

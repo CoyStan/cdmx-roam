@@ -306,7 +306,7 @@ async function run(browser,url,name,out,seed){
     await press("close");
     await p.waitForFunction(lock=>{
       const {g}=__town,i=g.input;
-      return g.lock===lock&&!g.paused&&g.mode==="walk"&&!g.selfPortrait&&!g.portraitSpace&&!g.audienceSpace&&!g.markRun&&!g.bikeGuide&&
+      return g.lock===lock&&!g.paused&&g.mode==="walk"&&!g.selfPortrait&&!g.portraitSpace&&!g.audienceSpace&&!g.markRun&&!g.missionDrive&&
         !i.x&&!i.y&&!i.gas&&!i.brake&&!document.querySelector(".mo-live,.fr-on,.fc-ticket")&&
         !g.scene.getObjectByName("Función corrida · Cine Ópera")&&!g.scene.getObjectByName("Cine Ópera · rebozo de Maru");
     },lock);

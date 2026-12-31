@@ -13,7 +13,7 @@ export type RadarLandmark = { discovered?: boolean } & (
   (LandmarkId & (Point | { lat: number; lon: number })) | (Point & { spec: LandmarkId })
 );
 export type RadarState = Pick<Game, "mode" | "heading"> &
-  Partial<Pick<Game, "paused" | "photo" | "lang">> & {
+  Partial<Pick<Game, "paused" | "photo" | "lang" | "pursuit">> & {
     focus: Point;
     /** Omit to remember the last driving position. Explicit null clears it. */
     parkedVehicle?: Point | null;
@@ -394,7 +394,7 @@ function createView(root: HTMLElement, options: MinimapRadarOptions) {
         (lang === "es" ? "Abrir el atlas de la ciudad" : "Open the city atlas"));
     },
     get dirty() { return dirty; },
-    draw(x: number, z: number, heading: number, carX: number, carZ: number, pins: Pin[], nav?: NavigationSnapshot, race?: Challenge) {
+    draw(x: number, z: number, heading: number, carX: number, carZ: number, pins: Pin[], nav?: NavigationSnapshot, race?: Challenge, pursuit?: Game["pursuit"]) {
       dirty = false;
       const es = lang === "es";
       const status = nav?.status === "pending" ? (es ? "Calculando…" : "Calculating…") :
@@ -459,6 +459,16 @@ function createView(root: HTMLElement, options: MinimapRadarOptions) {
         destinationPin(c, glow, tx, ty, labelY, nav.remainingM);
         glowing = true;
       }
+      if (pursuit?.unit) {
+        const dx = pursuit.unit.x-x, dz = pursuit.unit.z-z, d = Math.hypot(dx,dz);
+        // Offset the light bar far enough to keep the player's arrow visible.
+        const k = Math.min(48,Math.max(19,d*scale))/(d || 1);
+        const u = (sin*dz-cos*dx)*k, v = (-sin*dx-cos*dz)*k;
+        circle(c,u,v,8); c.fillStyle = ink; c.fill();
+        c.lineWidth = 1.5; c.strokeStyle = pursuit.phase === "search" ? mint : cream; c.stroke();
+        c.fillStyle = "#ff5956"; c.fillRect(u-6,v-3,5,6);
+        c.fillStyle = "#57bcff"; c.fillRect(u+1,v-3,5,6);
+      }
       if (pulse.hidden === glowing) pulse.hidden = !glowing;
       c.restore();
       frame(c, sin, cos);
@@ -481,7 +491,7 @@ export function createMinimapRadar(options: MinimapRadarOptions = {}): MinimapRa
   const discovered = options.discovered;
   let view = root ? createView(root, options) : undefined;
   let enabled = true, playing = true, blocked = false, disposed = false, dirty = true;
-  let wasShift = false;
+  let wasShift = false, showedPatrol = false;
   let wait = 0, lastX = NaN, lastZ = NaN, lastHeading = NaN, lastCarX = Infinity, lastCarZ = Infinity;
   let parkedX = Infinity, parkedZ = Infinity;
   let lastNav: NavigationSnapshot | undefined;
@@ -611,12 +621,13 @@ export function createMinimapRadar(options: MinimapRadarOptions = {}): MinimapRa
       }
       // Luz settles 4 cm sideways on the grid. Ignore less than .02 CSS
       // pixels of drift at .39 px/m, measured since the last actual paint.
-      if (!dirty && !view.dirty && x === lastX && z === lastZ && heading === lastHeading &&
+      if (!dirty && !view.dirty && !showedPatrol && !state.pursuit?.unit && x === lastX && z === lastZ && heading === lastHeading &&
         carX === lastCarX && carZ === lastCarZ && nav === lastNav &&
         race?.avenue === lastAvenue && race?.cut === lastCut && race?.branch === lastBranch &&
         (!race || (race.rival.x - rivalX) ** 2 + (race.rival.z - rivalZ) ** 2 < .05 ** 2) &&
         race?.missed?.x === missedX && race?.missed?.z === missedZ) return;
-      view.draw(x, z, heading, carX, carZ, pins, nav, race);
+      view.draw(x, z, heading, carX, carZ, pins, nav, race, state.pursuit);
+      showedPatrol = !!state.pursuit?.unit;
       lastAvenue = race?.avenue; lastCut = race?.cut; lastBranch = race?.branch;
       if (race) { rivalX = race.rival.x; rivalZ = race.rival.z; }
       missedX = race?.missed?.x; missedZ = race?.missed?.z;

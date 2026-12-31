@@ -26,12 +26,11 @@ declare module "../core/types" {
     gridVocho?(pose: Pose): void;
     /** Use the same borrowed coupé on the kerb, on the grid and on a retry. */
     mountDeportivo?(pose: Pose, parked?: Car): boolean;
-    taxiGuide?: Game["bikeGuide"];
     deliveryBike?(): Readonly<Car> | undefined;
     /** Foto Roma equipment is put away while working an Ahorita shift. */
     personalMoto?(): boolean;
-    /** Optional assistance while learning the controls. Speed is in m/s. */
-    bikeGuide?: { speed: number; steer: number; corner: boolean; intent?: number; metres?: number; turnPress?: number };
+    /** Presence and route position for scenery and mission audio only. */
+    missionDrive?: { kind: "turno" | "barrido" | "parcel" | "cinema" | "taxi"; metres?: number };
   }
 }
 /** Read by the sound and the HUD. rpm runs 0..1 between idle and the red line, gear -1 is reverse. */
@@ -86,7 +85,7 @@ export async function createDriving(g: Game, fleet: Fleet, hooks: DrivingCameraH
     elapsed = 0;
   }
   function finishCamera(dt: number) {
-    if (g.firstPerson || g.mode === "title") cancelGlide();
+    if (g.firstPerson || g.input.lookBack || g.mode === "title") cancelGlide();
     // Player runs first, so the live walk pose is already available on exit.
     const cam = g.camera;
     if (elapsed < GLIDE_SECONDS) {
@@ -152,9 +151,15 @@ export async function createDriving(g: Game, fleet: Fleet, hooks: DrivingCameraH
   }
   function enter(c: Car, silent = false) {
     beginGlide();
+    const boarding = !silent && !g.missionDrive && !fleet.pilot && c.state === "ai" && c.ai &&
+      c.kind.id !== "ecobici" ? { x:g.focus.x, z:g.focus.z } : undefined;
     seat(c); chase.reset(0);
     if (!silent && !c.kind.spec.motorcycle) g.emit("door", 1);
     g.mode = "drive"; g.emit("mode", { x: c.x, z: c.z, heading: c.heading });
+    if (boarding) {
+      g.emit("take", boarding);
+      fleet.patrol?.report(c,true);
+    }
   }
   // Changing straight from a car to a delivery uses the same parking
   // allowance as getting out on foot. Story vehicles keep their own tags.
@@ -201,8 +206,8 @@ export async function createDriving(g: Game, fleet: Fleet, hooks: DrivingCameraH
   function closest(): Car | null {
     let best: Car | null = null, d = 3; const f = g.focus;
     for (const c of fleet.cars) {
-      if (c.stored || c.near > 60 || c.tag === "turno-luz" || c.state === "player" || c.kind.id === "remolque" || c.speed > 4.5 ||
-          Math.abs(c.x - f.x) + Math.abs(c.z - f.z) > 22 || (g.bikeGuide && c !== bike)) continue;
+      if (c.stored || c.near > 60 || c.tag === "patrol" || c.tag === "turno-luz" || c.state === "player" || c.kind.id === "remolque" || c.speed > 4.5 ||
+          Math.abs(c.x - f.x) + Math.abs(c.z - f.z) > 22 || (g.missionDrive?.kind === "turno" && c !== bike)) continue;
       const v = c.reach(f.x, f.z) + (c.state === "ai" ? 0.5 : 0);
       if (v < d) { d = v; best = c; }
     }
@@ -379,6 +384,7 @@ export async function createDriving(g: Game, fleet: Fleet, hooks: DrivingCameraH
         // anchored to the kerb even if the rider misses the brake prompt.
         const movable = !!other && "vx" in other && !(other.state === "parked" &&
           (other.tag === "turno-luz" || other.tag === "atajo-market"));
+        const into = -(body.vx*nx + body.vz*nz);
         let v = 0;
         if (!movable) v = contact(nx, nz, over, d.z);
         else if (other.tag === "atajo-luz") {
@@ -388,7 +394,6 @@ export async function createDriving(g: Game, fleet: Fleet, hooks: DrivingCameraH
           const side = Math.abs(nx * k0 - nz * s0);
           const closing = -(nx * (body.vx - other.speed * Math.sin(other.heading)) +
                             nz * (body.vz - other.speed * Math.cos(other.heading)));
-          const into = -(nx * body.vx + nz * body.vz);
           if (into > 0 && closing > 0) {
             v = Math.min(into, closing);
             const j = v * (1 - .42 * side);
@@ -403,6 +408,7 @@ export async function createDriving(g: Game, fleet: Fleet, hooks: DrivingCameraH
           if (rel > 0) { v = rel; const j = 1.25 * rel; body.vx += nx * j * part; body.vz += nz * j * part; other.vx -= nx * j * (1 - part); other.vz -= nz * j * (1 - part); const lever = (o.x - other.x) * s + (o.z - other.z) * k; other.spinRate += clamp(((-nx * k + nz * s) * j * (1 - part) * lever) / 4, -1.8, 1.8); body.yaw *= 0.8; body.heading = wrap(body.heading + clamp(((nx * k0 - nz * s0) * over * 0.4) / (Math.abs(d.z) > 0.3 ? d.z : 1), -0.03, 0.03)); }
         }
         stuck = 0.2;
+        if (movable && into > 7 && v > 7 && limiter <= 0) fleet.patrol?.report(other);
         crash(v, px - nx * d.r, pz - nz * d.r, nx, nz, movable && other.state === "parked" ? other : undefined);
         break;
       }
@@ -464,23 +470,18 @@ export async function createDriving(g: Game, fleet: Fleet, hooks: DrivingCameraH
       if (g.mode === "drive" && car) {
         const c = car, i = g.input, s = c.kind.spec, top = (vehicleOf(c.kind.id)!.topKmh ?? 150) / 3.6;
         const gas = Math.max(i.gas, i.y > 0.05 ? i.y : 0), brake = Math.max(i.brake, i.y < -0.05 ? -i.y : 0);
-        // A fresh pedal press ends the grace. A guide lifting off for the
-        // player while the pedal stays down should not re-arm an impact.
+        // A fresh pedal press ends the impact grace period.
         const onGas = gas >= .05 || !!taps.gas;
         if (lastBumper && (clock > bumperUntil || onGas && (!gasHeld || taps.freshGas))) lastBumper = undefined;
         gasHeld = onGas;
-        const guide = s.motorcycle ? g.bikeGuide : c.kind.id==="taxi_rosa" && g.taxiGuide;
         const radius = clearance(c);
         rest = Math.min(rest + dt, 0.1);
         while (rest >= STEP) {
           rest -= STEP;
           const steer = taps.steering(i.x);
-          // A deliberate countersteer should win on this very tick, even if
-          // the assisted chapter hasn't had its next display frame yet.
-          const override = guide && guide.intent && steer*guide.intent < -.15;
-          raw.steer = guide && !override && (guide.corner || Math.abs(steer) < .04) ? guide.steer : steer;
+          raw.steer = steer;
           raw.handbrake = i.handbrake || !!taps.drift;
-          raw.throttle = guide && guide.speed <= .01 && Math.abs(steer) < .04 ? 0 : gas || +!!taps.gas;
+          raw.throttle = gas || +!!taps.gas;
           raw.brake = brake || +!!taps.brake;
           // A release and second press can land between frames. Restore
           // the neutral tick's reverse state without delaying brake bite.
@@ -489,11 +490,6 @@ export async function createDriving(g: Game, fleet: Fleet, hooks: DrivingCameraH
             body.reverseWait = 0;
           }
           taps.step();
-          if (guide && !override && body.forward > 0 && Number.isFinite(guide.speed)) {
-            const excess = body.forward - guide.speed;
-            raw.throttle *= clamp(.1 - excess * .55, 0, 1);
-            if (excess > .3) raw.brake = Math.max(raw.brake, clamp(excess * .28, 0, .86));
-          }
           if (drive.stopAtFlag && !drive.step &&
               (raw.throttle || raw.handbrake || raw.brake || Math.abs(steer) > .04 || Math.abs(body.forward) < .4)) {
             drive.stopAtFlag = false;
@@ -509,13 +505,7 @@ export async function createDriving(g: Game, fleet: Fleet, hooks: DrivingCameraH
           }
           filterControls(input, raw, s, Math.abs(body.forward), STEP);
           drive.peakThrottle = Math.max(drive.peakThrottle, input.throttle);
-          const turn = limits?.steer(body, body.vx, body.vz, STEP, true);
-          if (turn) {
-            const cs = Math.cos(turn.yaw) * turn.scale, sn = Math.sin(turn.yaw) * turn.scale;
-            const { vx, vz } = body;
-            body.vx = vx * cs + vz * sn; body.vz = vz * cs - vx * sn;
-            body.heading = wrap(body.heading + turn.yaw);
-          }
+          limits?.warnDriver(body, body.vx, body.vz);
           advance(body, s, top, input);
           // A brake or handbrake tap can finish before the next draw.
           c.brake += ((body.braking || input.handbrake ? 1 : 0) - c.brake) * BRAKE_LIGHT_RESPONSE;
@@ -542,7 +532,11 @@ export async function createDriving(g: Game, fleet: Fleet, hooks: DrivingCameraH
         spot.position.set(c.x + sn * nose, c.y + h + 0.25, c.z + cs * nose); aim.position.set(c.x + sn * (nose + 20) - cs * body.steer * 9, c.y - 0.6 - Math.sin(c.pitch) * 20, c.z + cs * (nose + 20) + sn * body.steer * 9); aim.updateMatrixWorld(); spot.intensity = on * 420;
       } else {
         spot.intensity = 0;
-        if (g.mode === "walk") { const c = closest(); g.action = c ? { kind: "enter", name: nameOf(c), vehicleId: c.kind.id } : null; } else g.action = null;
+        if (g.mode === "walk") {
+          const c = closest();
+          g.action = c ? { kind: "enter", name: nameOf(c), vehicleId: c.kind.id,
+            occupied: c.state === "ai" && !!c.ai && c.kind.id !== "ecobici" } : null;
+        } else g.action = null;
       }
       finishCamera(dt);
       // Parked cars that were hit roll until they stop.

@@ -1,5 +1,6 @@
 // Offline trip on the actual road graph, collider, fleet, fixed-step bike,
-// traffic controller and steering assist. Stub only browser image loading.
+// traffic controller and manual inputs. Stub only browser image loading.
+import { pedals } from "./ride-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DataTexture, Mesh, PerspectiveCamera, Scene, Texture, TextureLoader, Vector3 } from "three";
@@ -33,7 +34,7 @@ try {
   const nostalgia = (await load("v2/vehicles/cdmx_nostalgia_vehicles")).registerNostalgiaDrivableVehicles();
   const { MOTO_START, CASA_LAMM, TURN_POINTS, DROP_OFF, LUZ_STAND, courierStandAt } = await load("turno/route");
   const { lanePose } = await load("drive/place"), { createCourse, sample, totalMetres } = await load("turno/course");
-  const { createEncounter, approachSpeed } = await load("turno/vocho"), { createCustomer } = await load("turno/customer");
+  const { createEncounter } = await load("turno/vocho"), { createCustomer } = await load("turno/customer");
   const { cityCrowd, turnoSlot } = await load("life/city-crowd");
   const { customerBlocked } = await load("turno/route");
   const graph = await loadGraph(), collider = new World(), list = new Map();
@@ -77,7 +78,9 @@ try {
     let seed = initialSeed;
     Math.random = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 2**32);
     collider.dynamic.length = 0;
-    const crashes = [], mobile = count === 24 || count === 36;
+    const crashes = [], mobile = count === 42 || count === 60 || count === 78;
+    const people = {42:48,60:68,78:88,58:68,84:108,112:152};
+    const tier = count===(mobile?42:58) ? "low" : count===(mobile?78:112) ? "high" : "medium";
     const initial = title ? OPENING : start;
     const dt = 1 / hz;
     const g = {
@@ -85,7 +88,7 @@ try {
       focus: new Vector3(initial.x,0,initial.z), heading: initial.heading, mode: title ? "title" : "walk", speed: 0,
       input: { gas: 0, brake: 0, x: 0, y: 0, zoom: 0, lookX: 0, lookY: 0 },
       camera: new PerspectiveCamera(60, mobile ? 390/844 : 16/9),
-      quality: { tier: count === 24 ? "low" : count === 66 ? "high" : "medium", mobile, traffic: count, pedestrians: mobile ? 40 : 128 },
+      quality: { tier, mobile, traffic: count, pedestrians: people[count] },
       on() {}, emit(event) {
         if (event !== "crash") return;
         const c = [...fleet.cars].filter(c=>c.state!=="player").sort((a,b)=>gap(a,g.focus)-gap(b,g.focus))[0];
@@ -115,10 +118,11 @@ try {
     assert(reserved.occupied(924.56,1324.36,true) && reserved.occupied(925.82,1329.90,true));
     const car = reserved.vehicle;
     assert.equal(car.paint.getHexString(), "ff7016");
+    g.missionDrive = {kind:"turno"};
     let cross = 0, maxError = 0, t = -wait, retried = false;
     for (; t < 100; t += dt) {
       env.uTime.value = t + wait + title;
-      const p = course.update(dt, g.focus, g.heading, g.speed, g.input.x);
+      const p = course.update(dt, g.focus, g.heading);
       maxError = Math.max(maxError,p.lateral);
       if (retry && !retried && p.s > retry) {
         const spot = { ...MOTO_START };
@@ -129,12 +133,9 @@ try {
         retried = true;
         continue;
       }
-      g.input.x = p.leg < 3 && p.turnIn < (title ? 26 : 17) && p.turnIn > 1 ? (p.leg ? -1 : 1) : 0;
       const d = gap(g.focus, car);
-      g.input.brake = scene.status === "parked" && d < 10 ? 1 : 0;
-      g.input.gas = t >= 0 && !g.input.brake ? 1 : 0;
-      g.bikeGuide = p.control;
-      g.bikeGuide.speed = approachSpeed(p.control.speed, scene.status, d, p.leg, totalMetres-p.s, true);
+      Object.assign(g.input, pedals(g,p,sample,d,scene.status==="parked",scene.status==="moving"));
+      if (t < 0) g.input.gas = 0;
       driving.update(dt);
       g.camera.updateMatrixWorld();
       traffic.update(dt);
@@ -218,16 +219,16 @@ try {
     replay.dispose();
     console.log(`PASS seed ${initialSeed}, ${count} cars, ${hz}Hz, ${title}s title, ${wait}s wait, retry ${retry}m, ${t.toFixed(1)}s ride, ${cross.toFixed(1)}m reveal, ${maxError.toFixed(2)}m max lateral error`);
   }
-  await run(11,24,8);
-  await run(468,66,16);
+  await run(11,42,8);
+  await run(468,112,16);
   if (process.argv.includes("--stress")) {
     // One game at a time. Exercise a cold launch, pre-existing traffic,
     // recovery on each leg and variable waits before first throttle.
     let failures = 0;
     for (const args of [
-      [39,66,1,1], [42,66,2,5], [84,24,0,3], [89,36,8,2],
-      [3,66,5,12,69], [24,50,1,4,268], [43,66,4,7,544], [66,66,2,3,735],
-      [970,24,0,4,738,30], [489,66,4,2,0,30], [710,50,0,16,411,15], [952,36,18,1,255,15],
+      [11,58,2,4], [53,78,4,0], [39,112,1,1], [42,112,2,5], [84,42,0,3], [89,60,8,2],
+      [3,112,5,12,69], [24,84,1,4,268], [43,112,4,7,544], [66,112,2,3,735],
+      [970,42,0,4,738,30], [489,112,4,2,0,30], [710,84,0,16,411,15], [952,60,18,1,255,15],
     ]) {
       try { await run(...args); }
       catch (e) { failures++; console.error("FAIL",args,e); }

@@ -6,9 +6,14 @@
 
 *Mexico City in the game. [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [All credits](CREDITS.md)*
 
-You moved to Mexico City yesterday. Your first photo shoot is on Monday. Today you have a borrowed motorcycle, a breakfast delivery and a customer who just drove off in an orange Beetle.
+Press **Play** to step onto the street in Roma Norte. Press **E** or tap **Get in** to take the sports car. Follow a green minibus down the avenue or find the three pastel Beetles parked by Nieves La Curva. Try the horn.
 
-Take the order in **Primer turno**, or choose **Free roam** and go wherever you like. Try the horn near the three pastel Beetles parked by Nieves La Curva. In **Segunda vuelta** press **J** to race Luz across Roma. When she turns onto Córdoba, stay on the avenue. Press **R** for a rematch and take her shortcut instead.
+Take an occupied car or hit two other vehicles hard in quick succession and a patrol car may give chase. Hold **X** or keep your finger on the camera eye to look back. Lose the cruiser in the side streets or stop for three seconds to get a warning.
+
+## A delivery and a race in Roma Norte
+
+- Choose **First shift** in the pause menu to accept the delivery. You have a borrowed motorcycle, breakfast for one and a customer who just drove off in an orange Beetle. The GPS shows your turns. You steer, accelerate and brake. To open directly on the order, add `?turno=1` to the game URL.
+- **Know a shortcut?** Press **J** or choose **Race Luz in Roma** in the pause menu. When she turns onto Córdoba, stay on the avenue. Press **R** for a rematch and try her shortcut instead.
 
 The game runs in English and Spanish on desktop and mobile. Saves stay in your browser. Explore 86.34 km² from Polanco to the historic center and south to Ciudad Universitaria, with 250 places to visit in your passport.
 
@@ -33,7 +38,7 @@ Open [the local game](http://127.0.0.1:5199/cdmx-roam/). The city, models and so
 | H, P, F2 | Horn, photo mode, hide the free-roam HUD |
 | L, Esc | Passport and fast travel, pause |
 
-On a phone use the left thumb to steer, drag on the right to look around and tap **Know a shortcut?** to race. Try [low graphics](http://127.0.0.1:5199/cdmx-roam/?q=low) on older devices.
+On a phone use the left thumb to steer, drag on the right to look around and choose **Race Luz in Roma** from the pause menu to race. Try [low graphics](http://127.0.0.1:5199/cdmx-roam/?q=low) on older devices.
 
 Run `npm run check` for types, offline tests, the production build and the asset check. Run `npm run preview` to play that build [on port 4173](http://127.0.0.1:4173/cdmx-roam/). Deployable files are in `dist/` under the default base path `/cdmx-roam/`.
 

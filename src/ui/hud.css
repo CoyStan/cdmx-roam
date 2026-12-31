@@ -44,6 +44,27 @@
 .discovered,.cdmx-heading { white-space:nowrap; font-variant-numeric:tabular-nums; letter-spacing:-.02em }
 .discovered { color:var(--roam-amber); font-weight:710 }
 .discovered:empty + .stamp-unit { display:none }
+/* The patrol shares the street plate. No flashing or full-screen tint. */
+.badge[data-patrol] { color:#fff8e8; border-color:#101c26; background:#101c26ed }
+.badge[data-patrol] :is(.txt,.mk) { display:none }
+.badge .patrol {
+  position:relative; padding:9px 14px 11px; min-width:0; display:grid; gap:2px;
+  color:#fff8e8; font:650 14px/1.12 var(--type)
+}
+.badge .patrol .call {
+  display:flex; gap:8px; align-items:center; font:italic 740 23px/1 Turno,"Barlow Condensed",sans-serif
+}
+.badge .patrol .call::before,#ui .pill.occupied:not([data-street])::before {
+  content:""; flex:none; width:20px; height:8px; border-radius:2px;
+  background:linear-gradient(90deg,#ff5753 46%,transparent 46% 54%,#55baff 54%);
+  box-shadow:0 0 0 2px #13222d
+}
+.badge .patrol .response:empty { display:none }
+.badge .patrol::after {
+  content:""; position:absolute; bottom:0; left:0; right:0; height:4px;
+  transform-origin:left; transform:scaleX(var(--progress,0)); background:#ffba49
+}
+.badge[data-patrol=escaped] .patrol::after,.badge[data-patrol=search] .patrol::after { background:#7ff5c9 }
 .notice[data-kind=discovery]::before {
   content:""; flex:none; width:.49em; height:.49em; background:currentColor; transform:rotate(45deg)
 }
@@ -165,7 +186,7 @@
   pointer-events:none; font-weight:590; background:var(--roam-paper); color:var(--roam-deep)
 }
 .dock:has(> [data-street]:not([hidden])) .notice[data-kind=hint] { display:none }
-#ui.atajo-offer .notice:is([data-kind=hint],[data-kind=pedals]),
+#ui.atajo-offer .notice[data-kind=hint],
 #ui.atajo-offer .hud:has(.ms:not([hidden])) .notice[data-kind=discovery] { display:none }
 .objective {
   border-left:4px solid var(--roam-amber); padding:9px 13px; border-radius:4px;
@@ -414,7 +435,7 @@
   /* Use the space under the speedometer for station changes, stamps
      and the first manual start. Leave mission dialogue in its own dock. */
   #ui.fingers:not(.turno-on,.fr-on,.mo-on,.atajo-on):is(.moto-pads,:has(.dash.fitted)) .hud:not(:has(.ms:not([hidden])))
-    .notice:is([data-kind=radio],[data-kind=discovery],[data-kind=pedals]):not(.steer-hint) {
+    .notice:is([data-kind=radio],[data-kind=discovery]) {
     position:fixed; top:calc(var(--top) + 144px); left:var(--left);
     max-width:min(400px,100% - var(--left) - var(--right) - var(--tools-clearance,54px))
   }
@@ -425,22 +446,6 @@
   #ui.moto-pads.fingers:not(.turno-on,.fr-on,.mo-on) .hud.expanded { --tools-clearance:164px }
   #ui.moto-pads.fingers:not(.turno-on,.fr-on,.mo-on) .quick { flex-direction:row }
 }
-/* Fit the steering lesson in the strip between the horn and the two
-   arrows. Keep the single live region and the existing held-button state. */
-#ui.moto-pads.fingers:not(.turno-on) .notice.steer-hint[data-kind=pedals] {
-  position:fixed; left:var(--left); bottom:calc(var(--b) + var(--pt-pad) + 25px);
-  width:calc(2 * var(--pt-pad) + clamp(5px,1.9vw,14px)); max-width:none;
-  padding:5px 2px; font-size:13px; line-height:1.12; color:var(--roam-amber)
-}
-#ui.moto-pads.fingers:not(.turno-on) .hud:has(.steer-hint[data-kind=pedals]) .thumbs .pad:is(.turn-left,.turn-right):not(.down) {
-  border-color:var(--roam-amber); background:#171513bf; color:var(--roam-amber)
-}
-@media (max-height:500px) and (orientation:landscape) {
-  #ui.moto-pads.fingers:not(.turno-on) .notice.steer-hint[data-kind=pedals] {
-    bottom:calc(var(--b) + var(--pt-pad) + 18px)
-  }
-}
-
 /* Pause, title and map controls. Keep every button reachable by scrolling
    even in landscape with a display cutout. */
 #ui .pause .menu .item,#ui .pause summary,#ui .pause .menu details button {

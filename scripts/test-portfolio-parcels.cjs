@@ -5,7 +5,7 @@
 // already perfected job. For film, -skip passes the cab and -late waits
 // for the next print run on the real clock. Flags combine, e.g. film-phone-fp.
 // These are full-length journeys, one context at a time. QA mode exposes
-// GPS readings. Steering is the in-game assist, gas and brake are real inputs.
+// GPS readings. Steering, gas and brake are Playwright key presses or touches.
 "use strict";
 const assert = require("node:assert/strict");
 const { mkdirSync, writeFileSync } = require("node:fs");
@@ -71,10 +71,9 @@ async function run(browser,where,name,out,seed) {
       await shot(reload?"restart":"offer"); await task("ride"); await stage("start");
       await p.waitForFunction(()=>window.__town.nav.snapshot.route && window.__town.g.mode==="drive");
       assert.deepEqual(await current(),{pages,active:id});
-      assert.equal(await guide.getAttribute("aria-pressed"),String(reload));
-      if (!reload) await press("r","guide");
       await wait(660); await stage("start");
-      assert.equal(await guide.getAttribute("aria-pressed"),"true");
+      assert.equal(await guide.count(),0);
+      assert.equal(await p.evaluate(()=>window.__town.g.missionDrive?.kind),"parcel");
       assert(!await p.locator(".pf-run [data-run=handoff]").isVisible());
       if (film) assert(!/\d:\d\d/.test(await p.locator(".pf-head small").innerText()));
       else assert.equal(await cup.getAttribute("aria-valuenow"),"100");
@@ -136,9 +135,10 @@ async function run(browser,where,name,out,seed) {
       let last, sampleAt=-1, shotAt=-1, resets=0, collected=false, sawCab=false, braking=false;
       let still=0, nearShot=false;
       const start = Date.now();
-      await input("w");
+      const pilot=await require("./road-pilot.cjs").roadPilot(p,touch);
       while (Date.now()-start<(film?560:396)*1000) {
-        await wait(70);
+        const limit = braking ? 0 : await pilot.step();
+        await wait(25);
         const r = await p.evaluate(()=>{
           const {g,nav,info} = window.__town, root = document.querySelector(".pf-run");
           const call = root?.querySelector(".pf-call:not([hidden])");
@@ -148,7 +148,7 @@ async function run(browser,where,name,out,seed) {
               throw Error("Message outside viewport: "+call.textContent);
           }
           return {stage:root?.dataset.stage,mode:g.mode,x:g.focus.x,z:g.focus.z,speed:g.speed,
-            guide:g.bikeGuide?.speed,hits:window.parcelHits,left:Math.round(nav.snapshot.remainingM),
+            hits:window.parcelHits,left:Math.round(nav.snapshot.remainingM),
             version:nav.snapshot.version,fps:info.fps,heap:Math.round(performance.memory?.usedJSHeapSize/1e6),
             cargo:root?.querySelector("[role=meter]")?.getAttribute("aria-valuenow") ?? root?.querySelector(".pf-head small").textContent};
         });
@@ -166,10 +166,10 @@ async function run(browser,where,name,out,seed) {
         }
         if (r.stage==="collected" && !collected) {
           collected=true;
-          await input(); await wait(850); await shot("found"); await input("w"); braking=false;
+          await pilot.release(); await wait(850); await shot("found"); braking=false;
         }
         if (r.stage==="stop" && r.speed<1.2) {
-          await input();
+          await pilot.close();
           if (film) { assert(sawCab,"No taxi at Bucareli"); assert.equal(collected,!has("skip")); }
           return;
         }
@@ -177,16 +177,16 @@ async function run(browser,where,name,out,seed) {
         // Leave room for both stopping distance and one frame of input lag.
         const stopping = r.speed*r.speed/20;
         if (!braking && (d<Math.max(13,stopping+8) || seek && taxi<Math.max(11,stopping+7))) {
-          braking=true; await input("s");
+          braking=true; await pilot.brake();
         } else if (braking && r.speed<1.15) {
-          await input(); await wait(340);
-          if (r.stage!=="stop" && (!seek || taxi>=15)) { await input("w"); braking=false; }
+          await pilot.release(); await wait(340);
+          if (r.stage!=="stop" && (!seek || taxi>=15)) braking=false;
         }
         still = r.speed<1.45 && t>3 && !braking ? still+dt : 0;
-        if (still>(r.guide===0?14:4) && await p.locator(".pf-run [data-run=reset]").isVisible()) {
-          await input(); await shot("blocked-"+resets);
+        if (still>(limit===0?14:4) && await p.locator(".pf-run [data-run=reset]").isVisible()) {
+          await pilot.release(); await shot("blocked-"+resets);
           assert(++resets<=6,"Too many road recoveries");
-          await press("z","reset"); await wait(260); await input("w"); still=0;
+          await press("z","reset"); await wait(260); still=0;
         }
         assert(r.hits<=85,"Too many collisions");
         if (change || t>=shotAt || seek && taxi<52 && !nearShot) {
@@ -249,11 +249,12 @@ async function run(browser,where,name,out,seed) {
         await click(".bar .view"); await wait(450); await shot("first-person");
         assert(await p.evaluate(()=>window.__town.g.firstPerson));
       }
-      await press("b","options"); await task("guide"); await task("guide"); await task("close");
-      assert.equal(await guide.getAttribute("aria-pressed"),"true");
+      await press("b","options");
+      assert.equal(await p.locator("[data-task=guide]").count(),0);
+      await task("close");
       if (has("cancel")) {
         await press("b","options"); await task("leave");
-        await p.waitForFunction(()=>!window.__town.g.paused && !window.__town.g.bikeGuide && !document.querySelector(".pf-run,.pf-riding"));
+        await p.waitForFunction(()=>!window.__town.g.paused && !window.__town.g.missionDrive && !document.querySelector(".pf-run,.pf-riding"));
         assert.equal(await get(wallet+ride),null);
         assert.equal(await get(best),has("replay")?"1":null);
         await shot("roam");

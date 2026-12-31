@@ -64,7 +64,7 @@ export function advance(b: Body, s: Spec, top: number, c: Controls, dt = STEP) {
   const lateral = s.cornering * 9.81, limit = lateral / turnSpeed;
   const part = clamp(speed / top, 0, 1);
   const lock = s.steerHigh + (s.steerLow - s.steerHigh) / (1 + Math.pow(part / .17, 1.7));
-  // Keep the centre linear for the taxi's bicycle-model guide. At the
+  // Keep the centre linear for small manual steering inputs. At the
   // extremes give back parking lock and spread out the fast lane corrections.
   const parking = clamp((8 - speed) / 4, 0, 1) * steer * steer;
   const gain = 1.6 - .48 * clamp((speed - 17) / 20, 0, 1);

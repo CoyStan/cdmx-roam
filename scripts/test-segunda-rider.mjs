@@ -1,5 +1,6 @@
 // Replay the delivery line on its real tiles, then repeat manoeuvres on a
 // flat surface. Use the game driving loop and both shipped skinned bodies.
+import { pedals } from "./ride-fixture.mjs";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
@@ -34,8 +35,7 @@ const { createDriving } = await load("drive/driving");
 const { vehicleOf } = await load("drive/catalog");
 (await load("v2/vehicles/extra_drivable_vehicles")).registerExtraDrivableVehicles();
 const { MOTO_START, DROP_OFF } = await load("turno/route");
-const { createCourse, totalMetres } = await load("turno/course");
-const { approachSpeed } = await load("turno/vocho");
+const { createCourse, sample, totalMetres } = await load("turno/course");
 const { World } = await load("world/collide");
 const { readTile } = await load("world/terrain");
 hooks.deregister();
@@ -109,12 +109,10 @@ for (const who of ["chavo","estudiante"]) {
   const course = createCourse(), hz = mobile ? 30 : 60;
   let distance = 0, banks = 0;
   for (let i=0;i<hz*90;i++) {
-    const line = course.update(1/hz,g.focus,g.heading,g.speed,input.x);
+    const line = course.update(1/hz,g.focus,g.heading);
     const d = Math.hypot(g.focus.x-DROP_OFF.x,g.focus.z-DROP_OFF.z);
-    const x = line.leg<3 && line.turnIn<17 && line.turnIn>1 ? (line.leg ? -1 : 1) : 0;
-    g.bikeGuide = line.control;
-    if (line.leg===3) g.bikeGuide.speed = approachSpeed(line.control.speed,"parked",d,3,totalMetres-line.s,true);
-    tick(hz,1,+(d<10),x);
+    const {gas,brake,x} = pedals(g,line,sample,d,line.leg===3,false);
+    tick(hz,gas,brake,x);
     if (Math.abs(bike.roll)>.1 && line.leg<3) banks |= 1<<line.leg;
     assert(line.lateral<1 && city.onRoad(bike.x,bike.z));
     if (i%10===0) for (const side of [0,1]) if (side || g.speed>5)
@@ -123,7 +121,6 @@ for (const who of ["chavo","estudiante"]) {
     if (d<10 && bike.speed===0) break;
   }
   assert(distance>totalMetres-11 && !bike.speed && banks===7,who+" delivery turns and stop");
-  g.bikeGuide = undefined;
   g.collider = flat;
 
   let reversal = 0, retreat = 0, highest = 0, delay = 0;

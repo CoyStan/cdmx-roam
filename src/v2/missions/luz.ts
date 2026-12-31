@@ -132,13 +132,18 @@ function drive(g: Game, fleet: Fleet, car: Car, blocked: () => boolean) {
       // Belisario pinches to a car width. Take the outside
       // of the left turns, then pass the Congreso steps on the right and
       // set up the turn back onto Tacuba. Never jump the intervening lane.
+      // The Congreso steps occupy the left lane across metres 1167–1170.
+      // Merge early, even during a pass. At racing speed the normal 5 m
+      // samples can straddle the whole obstruction and miss it.
+      const singleFile = detour && s >= 1110 && s < 1175;
+      if (singleFile) hold = 0;
       if (detour && hold <= 0) {
         if (s > 520 && s < 583 || s > 755 && s < 787 || s > 951 && s < 1175) target = 1.5;
         if (s > 650 && s <= 755) target = -.4;
         if (s >= 1175 && s < 1285) target = -1.5;
       }
       following = room(target);
-      if (s > 40 && hold <= 0 && following < Math.min(cruise, limit) - 1.5) {
+      if (s > 40 && !singleFile && hold <= 0 && following < Math.min(cruise, limit) - 1.5) {
         let other = Math.abs(target) > 2 ? target/3 : -target, available = room(other);
         if (wide && Math.abs(target) < 2) {
           const outside = target*3, open = room(outside);

@@ -17,8 +17,6 @@ interface ShiftMenu {
   reset(): void;
   leave(): void;
   start(): void;
-  assist(): boolean;
-  setAssist(v: boolean): void;
   completed(): ReadonlySet<string>;
   route(story: Story): void;
   studio(): void;
@@ -46,12 +44,6 @@ export function createShiftPause(g: Game, host: ShiftMenu) {
   const service = el("pt-service", "span");
   service.innerHTML = deliveryLogo + "Ahorita";
   const guidance = el("pt-guide", "p");
-  const label = el("", "span");
-  const assist = el("pt-assist", "button", label, el("", "i"));
-  assist.type = "button";
-  assist.setAttribute("role", "switch");
-  guidance.id = "pt-steering-help";
-  assist.setAttribute("aria-describedby", guidance.id);
   function button(kind: string, run: () => void) {
     const b = el("item pt-" + kind, "button");
     b.type = "button";
@@ -63,7 +55,7 @@ export function createShiftPause(g: Game, host: ShiftMenu) {
   }
   const reset = button("reset", () => { if (host.active() && !host.ending()) host.reset(); });
   const leave = button("leave", () => { if (host.active()) host.leave(); });
-  const ride = el("pt-ride", "div", el("pt-heading", "div", chapter, service), assist, guidance, reset, leave);
+  const ride = el("pt-ride", "div", el("pt-heading", "div", chapter, service), guidance, reset, leave);
   const start = () => { if (!host.active() && host.canStart()) host.start(); };
   const first = button("start", start), replay = button("replay", start);
   const leads = el("pt-contacts", "section");
@@ -140,30 +132,14 @@ export function createShiftPause(g: Game, host: ShiftMenu) {
   }
   record.ontoggle = photo;
 
-  function settings() {
-    const en = g.lang === "en", on = host.assist();
+  function controls(en: boolean) {
     const touch = pause.closest("#ui")!.classList.contains("fingers");
-    assist.setAttribute("aria-checked", String(on));
-    label.textContent = en ? "Turn assist" : "Giro asistido";
-    if (touch) {
-      guidance.textContent = on
-        ? en ? "Hold Gas. Tap the lit arrow to turn. Stop by the Beetle and tap Hand over order."
-             : "Mantén Gas y toca la flecha que se ilumine para girar. Frena junto al Vocho y toca Entregar."
-        : en ? "You control speed and steering. Brake before turns and stop by the Beetle."
-             : "Tú controlas la velocidad y el giro. Frena antes de cada vuelta y detente junto al Vocho.";
-    } else {
-      guidance.textContent = on
-        ? en ? "Hold W. Tap A or D when prompted to turn. Brake with S, then press E to deliver."
-             : "Mantén W. Pulsa A o D cuando aparezca el aviso de giro. Frena con S y entrega con E."
-        : en ? "W for gas, S to brake, A and D to steer. Brake before turns and stop by the Beetle."
-             : "Acelera con W, frena con S y gira con A o D. Frena antes de cada vuelta y junto al Vocho.";
-    }
+    guidance.textContent = touch
+      ? en ? "Hold the arrows to steer. Brake before turns and stop by the Beetle."
+           : "Mantén las flechas para girar. Frena antes de cada vuelta y detente junto al Vocho."
+      : en ? "W for gas, S to brake, A and D to steer. Brake before turns and stop by the Beetle."
+           : "Acelera con W, frena con S y gira con A o D. Frena antes de cada vuelta y junto al Vocho.";
   }
-  assist.onclick = () => {
-    if (sheet.hidden || !g.paused || !host.active() || host.ending()) return;
-    host.setAssist(!host.assist());
-    settings();
-  };
 
   function sync() {
     if (sheet.hidden) return;
@@ -202,10 +178,10 @@ export function createShiftPause(g: Game, host: ShiftMenu) {
     if (active) {
       const ending = host.ending();
       chapter.textContent = ending ? (en ? "Order delivered" : "Pedido entregado") : title;
-      reset.hidden = assist.hidden = guidance.hidden = ending || !pending.hidden;
+      reset.hidden = guidance.hidden = ending || !pending.hidden;
       reset.textContent = en ? "Back on route" : "Volver a la ruta";
       leave.textContent = ending ? (en ? "Free roam" : "Paseo libre") : (en ? "Leave delivery" : "Salir del reparto");
-      if (!ending) settings();
+      if (!ending) controls(en);
     } else if (!completed) first.textContent = saved.interrupted ? (en ? "Resume first shift" : "Retomar primer turno") : title;
     if (!record.hidden) {
       summary.textContent = title;

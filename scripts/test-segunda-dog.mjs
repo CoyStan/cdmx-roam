@@ -187,7 +187,7 @@ async function replay(who) {
   step(.05);
   assert.deepEqual(parts,still);
   g.photo=false;
-  for (const key of ["handoff","selfPortrait","portraitSpace","audienceSpace","bikeGuide"]) {
+  for (const key of ["handoff","selfPortrait","portraitSpace","audienceSpace","missionDrive"]) {
     g[key]={}; step(.05,false); delete g[key];
   }
   g.canRecover=()=>false;

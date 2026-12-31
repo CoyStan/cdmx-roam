@@ -29,6 +29,7 @@ import { createPedestrians } from "./life/pedestrians";
 import { createFleet } from "./drive/fleet";
 import { createDriving, drive } from "./drive/driving";
 import { createCockpit } from "./drive/cockpit";
+import { createPatrol } from "./drive/patrol";
 import { createTraffic } from "./drive/traffic";
 import { hudMessages } from "./ui/notices";
 import { prefs, TIMES } from "./ui/state";
@@ -463,6 +464,7 @@ async function boot() {
   // Check again at activation. A timed run can take the lock while a
   // prompt is still visible. Use normal travel so its lock also applies.
   streetBusy = () => !!prefs.modal || g.paused || !!g.photo || cityBusy() || localActive() || passport.isOpen();
+  if (fleet) fleet.patrol = createPatrol(g, fleet, () => cityBusy() || localActive());
   g.canRecover = () => !traveling() && !tour.isActive() && !fierro.active() && !localActive() && !activities.taxi && !g.photo && g.mode !== "title";
   g.recover = () => {
     if (!g.canRecover?.()) return;
@@ -707,7 +709,7 @@ async function boot() {
     contactGps.update();
     weather.update(dt);
     sound.update(dt);
-    if (g.mode === "title" && entry==="new" && shift && !at) {
+    if (g.mode === "title" && params.get("turno") === "1" && entry === "new" && shift && !at) {
       frameDeparture(g,target,MOTO_START,MOTO_START.heading,0,0,true);
     } else if (g.mode === "title") {
       // Keep the title camera over the area we actually loaded. A returning
@@ -739,7 +741,6 @@ async function boot() {
     last = since = performance.now(); frames = 0;
     g.mode = "walk";
     g.emit("mode", { x: g.focus.x, z: g.focus.z, heading: g.heading });
-    if (!chapter && !at && !free) atajo?.freeRoam();
     if (chapter && shift) shift.start(entry === "resume");
     else if (chapter) messages.reward(g.lang === "es"
       ? "No cargó la moto. Puedes explorar a pie y volver a intentar al recargar."

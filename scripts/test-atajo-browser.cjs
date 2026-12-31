@@ -69,6 +69,7 @@ async function play(browser, url, name, out, seed) {
   });
   p.on("response",r=>{if (r.status()>=400) errors.push(r.status()+" "+r.url());});
   const where = new URL(url);
+  if (skip) where.searchParams.set("turno","1");
   where.searchParams.set("time",name==="old-invalid" ? "day" : "dia");
   where.searchParams.set("q",touch ? "low" : "high");
   const parked = name === "parking", steps = name.startsWith("steps-");
@@ -137,7 +138,7 @@ async function play(browser, url, name, out, seed) {
       assert(Math.abs(aspect-w/h)<1e-5,"stale title camera on rotate");
       assert.deepEqual(css,[w+"px",h+"px"]);
       assert.deepEqual(drawing,[Math.floor(w*ratio),Math.floor(h*ratio)]);
-      await d.click(".title .alt-play");
+      await d.click(".title .start");
       await p.waitForFunction(()=>window.__town.g.mode==="walk");
       await shot("walk");
       assert.deepEqual(errors,[]);
@@ -174,13 +175,14 @@ async function play(browser, url, name, out, seed) {
       await p.locator(".aj-invite").waitFor({timeout:4000});
       assert.equal((await d.read()).car,"moto");
     } else if (!parked) {
-      await d.click(old ? ".title .start" : ".title .alt-play");
+      await d.click(".title .start");
       await p.waitForFunction(()=>window.__town.g.mode==="walk");
     }
     await d.wait(940);
     const before = await storage();
     await shot("roam");
-    if ((skip || old) && touch) {
+    if (!skip && !parked) assert(!await p.locator(".aj-invite").isVisible(),"Free roam starts without a race prompt");
+    if (skip && touch) {
       const accessible = await p.locator(".aj-invite").evaluate(btn => {
         const b = btn.getBoundingClientRect();
         if (!b.width || !b.height || b.left < 0 || b.right > innerWidth || b.bottom > innerHeight) return false;
@@ -237,8 +239,9 @@ async function play(browser, url, name, out, seed) {
       await d.key("F2");
       await quiet(true);
     }
-    if (old && !touch) { await pause(); await d.wait(390); }
-    await d.grid(old && !touch || recovery && touch ? ".aj-item" : touch ? ".aj-invite" : "j");
+    const viaPause = !skip && (old || touch);
+    if (viaPause && !await p.locator(".pause .aj-item").isVisible()) { await pause(); await d.wait(390); }
+    await d.grid(viaPause ? ".aj-item" : touch ? ".aj-invite" : "j");
     report.access = Date.now()-t;
     assert(report.access<15000, "Car took "+report.access+" ms after free roam");
     await d.wait(600);

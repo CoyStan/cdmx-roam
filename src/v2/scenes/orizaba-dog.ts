@@ -58,7 +58,7 @@ export function orizabaDog(g: Game) {
       if (Number.isFinite(previous)) clear();
       return;
     }
-    if (g.handoff || g.bikeGuide || g.selfPortrait || g.portraitSpace || g.audienceSpace ||
+    if (g.handoff || g.missionDrive || g.selfPortrait || g.portraitSpace || g.audienceSpace ||
         (!g.photo && g.canRecover?.() === false)) return;
     if (g.paused || g.photo) return Number.isFinite(previous) && !out ? pose : undefined;
     const u = across(p.x,p.z), t = along(p.x,p.z);

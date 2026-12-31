@@ -18,7 +18,6 @@ const doubles = {
   "turno/portfolio/atole.ts": "export const createAtole=()=>({update(){},dispose(){}})",
   "turno/portfolio/balloon.ts": "export const createPetalo=()=>{}",
   "turno/portfolio/envelope.ts": "export const createEnvelope=()=>({dispose(){}})",
-  "turno/portfolio/guide.ts": "export const createRoadGuide = () => ({update:nav=>({speed:nav.guideLimit??8})})",
   "turno/portfolio/parcel-hud.ts": "export const createParcelHud=g=>({render(v){g.parcel={...v}},dispose(){}})",
   "turno/portfolio/performer.ts": "export const createPerformer=()=>{}",
   "turno/visita/cab-hud.ts": "export const cabHud = c => ({render(v){c.ride={...v}},preview(p){c.preview=p},dispose(){}})",
@@ -355,7 +354,10 @@ for (const job of ["taxi","studio","lola"]) {
       drive.reversing=false;
       g.speed=0;
       for (let i=0;i<48;i++) ride.update(dt);
-      assert((taxi ? c.ride : g.parcel).stuck,"recovery available after stopping");
+      assert(!(taxi ? c.ride : g.parcel).stuck,"no recovery message at a normal stop");
+      g.input.gas=1;
+      for (let i=0;i<48;i++) ride.update(dt);
+      assert((taxi ? c.ride : g.parcel).stuck,"recovery available if the gas cannot move us");
       ride.dispose();
     }
   });
@@ -393,9 +395,10 @@ await test("the luggage clue, selected print and taxi completion all refer to th
   assert(!c.ride.started,"rolling alone is not intentional acceleration");
   g.input.gas=1; cab.update(.02);
   assert(c.ride.started);
-  if (c.ride.guided) cab.hotkey("KeyR");
-  cab.update(.02); assert(!g.taxiGuide);
-  cab.hotkey("KeyR"); cab.update(.02); assert(g.taxiGuide);
+  assert.equal(cab.hotkey("KeyR"),false);
+  cab.update(.02);
+  assert.equal(g.missionDrive.kind,"taxi");
+  assert.equal(g.taxiGuide,undefined);
   cab.hotkey("KeyE");
   g.paused=true;
   cab.afterRender(); cab.skipRide();
@@ -413,14 +416,14 @@ await test("the luggage clue, selected print and taxi completion all refer to th
   assert.equal(g.mounts,2,"a recovery has its own cooldown");
   g.focus={...stops.vera}; g.speed=8;
   cab.update(.02); cab.hotkey("KeyE");
-  assert(!g.taxiGuide,"release steering near the stop");
+  assert(!g.taxiGuide,"the driver controls the final approach");
   assert.deepEqual(c.transitions,[],"brake before introducing Mom");
   g.speed=0; cab.update(.02); cab.hotkey("KeyE");
   assert.deepEqual(c.transitions,[["friend",true]]);
   assert.equal(a.nextFamily(),"friend");
   cab.dispose();
   assert(!c.host.fleet.held); assert(!nav.snapshot.destination);
-  assert.equal(g.taxiGuide,undefined);
+  assert.equal(g.missionDrive,undefined);
   cab.skipRide(); assert.equal(c.transitions.length,1);
 });
 
@@ -434,14 +437,14 @@ await test("Mom waits out the light, keeps her story and only mentions the queue
     const tick=n=>{ for (let i=0;i<n;i++) ride.update(.1); };
     g.input.gas=1; g.speed=5; tick(100);
     g.speed=0; tick(25);
-    gps.guideLimit=0; tick(65);
-    assert(!c.ride.line,"a manual stop doesn't count toward seven seconds in traffic");
-    g.speed=5; gps.guideLimit=8;
+    g.input.gas=0; tick(65);
+    assert(!c.ride.line,"pressing the gas doesn't count toward seven seconds in traffic");
+    g.speed=5; g.input.gas=1;
     gps.remainingM=130;
     tick(1);
     const story=c.ride.line;
     assert(story);
-    g.speed=0; gps.guideLimit=0;
+    g.speed=0; g.input.gas=0;
     tick(72);
     assert.equal(c.ride.line,story,"the anecdote keeps its full eight seconds");
     gps.remainingM=3000; tick(10);
@@ -450,12 +453,12 @@ await test("Mom waits out the light, keeps her story and only mentions the queue
     assert.match(c.ride.line,/Traffic|line will move/);
     tick(168);
     assert(!c.ride.stuck && !c.ride.line,"25 seconds of amber and red are normal");
-    gps.guideLimit=8; tick(5);
+    g.input.gas=1; tick(5);
     assert(!c.ride.stuck,"no prompt while the queue starts rolling");
     g.speed=4; tick(10);
-    gps.guideLimit=.35; g.speed=0; tick(80);
+    g.input.gas=0; g.speed=0; tick(80);
     assert(!c.ride.line,"no repeat at the next light");
-    tick(240);
+    g.input.gas=1; tick(32);
     assert(c.ride.stuck,"a persistent blockage still offers recenter");
     ride.dispose();
   }
@@ -465,7 +468,7 @@ await test("a six-minute ride keeps the bakery story in order and remembers the 
   origin(t);
   const a=await tab(),{createCab}=await a.load("visita/cab"),{memories}=await a.load("visita/stories");
   reserve(a);a.chooseVisit("vera");
-  // Rounded elapsed seconds and remaining metres from the guided Lafragua
+  // Rounded elapsed seconds and remaining metres from the original Lafragua
   // to Orizaba playthrough in clear42. Equal distances are red lights.
   const trace=[[0,2983],[32,2637],[58,2200],[91,1760],[97,1724],[118,1724],[141,1562],[166,1562],
     [185,1377],[196,1377],[213,1260],[232,1120],[269,967],[277,967],[298,830],[340,355],[380,12]];
@@ -476,7 +479,7 @@ await test("a six-minute ride keeps the bakery story in order and remembers the 
     g.input.gas=1;
     for(let i=1;i<trace.length;i++){
       const [time,ahead]=trace[i-1],[end,after]=trace[i];
-      g.speed=(ahead-after)/(end-time);gps.guideLimit=g.speed?16.5:0;
+      g.speed=(ahead-after)/(end-time);g.input.gas=g.speed?1:0;
       for(let frame=time*hz;frame<end*hz;frame++){
         const at=frame/hz;
         gps.remainingM=ahead-g.speed*(at-time);

@@ -20,7 +20,7 @@ const hooks = registerHooks({
     const file = new URL(url);
     if (url.endsWith("/scripts/region.json"))
       return { shortCircuit:true, format:"module", source:"export default " + readFileSync(file,"utf8") };
-    if (!url.startsWith(src.href)) return next(url, context);
+    if (!url.startsWith(src.href) && !url.endsWith("/scripts/route-driver.ts")) return next(url, context);
     // No traffic signal rendering, car paint or global shader clocks are
     // needed when checking the baked parking slots.
     if (url.endsWith("/world/furniture.ts")) return { shortCircuit:true, format:"module", source:"" };
@@ -39,7 +39,7 @@ const hooks = registerHooks({
     return { shortCircuit:true, format:"module", source };
   },
 });
-const { createRoadGuide } = await load("turno/portfolio/guide");
+const { createTestDriver } = await import("./route-driver.ts");
 const { loadGraph } = await load("core/graph");
 const { createNavigator } = await load("core/navigation");
 const { advance, createBody, STEP, clamp } = await load("drive/body");
@@ -119,7 +119,7 @@ function drive(body,input,guide,dt,stop=false) {
 const pedals = () => ({ throttle:0, brake:0, steer:0, handbrake:false });
 
 function run(target,hz) {
-  const route = plan(target), help = createRoadGuide(graph,"taxi");
+  const route = plan(target), help = createTestDriver(graph,"taxi");
   const body = createBody(start.x,start.z,start.heading), input = pedals();
   const dt = 1/hz;
   let peak = 0, minimum = Infinity, brake = false, offRoad = 0, badWheel = 0, hits = 0;
@@ -180,7 +180,7 @@ const other = (x,z,speed=0,heading=0) => ({
 });
 
 function traffic(hz,roads,cars,tick) {
-  const help = createRoadGuide(roads,"taxi"), input = pedals();
+  const help = createTestDriver(roads,"taxi"), input = pedals();
   const state = { status:"active", route:street };
   const cab = createBody(roads ? -1.6 : 0,10,0);
   cab.vz = cab.forward = 16.5;
@@ -227,7 +227,7 @@ for (const hz of [20,60]) {
 }
 
 test("manual steering takes priority even in a queue and on a bend",() => {
-  const help = createRoadGuide(undefined,"taxi");
+  const help = createTestDriver(undefined,"taxi");
   const nav = { status:"active", progressM:55, route:{ distanceM:140,points:[
     {x:0,z:0,distanceM:0},{x:0,z:60,distanceM:60},{x:80,z:60,distanceM:140},
   ] } };
@@ -247,8 +247,8 @@ test("taking the wrong Reforma branch replaces the route and re-engages steering
   const wrong = createNavigator(graph,{isDriving:()=>true});
   wrong.update(start.x,start.z,start.heading,0);
   wrong.setDestination(targets[2]);
-  const old = plan(targets[0]), help = createRoadGuide(graph,"taxi");
-  const detour = createRoadGuide(graph,"taxi"), body = createBody(start.x,start.z,start.heading);
+  const old = plan(targets[0]), help = createTestDriver(graph,"taxi");
+  const detour = createTestDriver(graph,"taxi"), body = createBody(start.x,start.z,start.heading);
   const input = pedals(), dt = 1/30;
   let free = false, changed = false;
   for (let i=0; i<30*45; i++) {

@@ -119,11 +119,21 @@ export function createPassers(g: Game, out: AudioNode, bank: Bank, side: (x: num
       car: null as Car | null, distance: 0, dx: 0, dz: 0, balance: 0, cutoff: 1600,
     };
   });
+  let balance: StereoPannerNode | undefined, patrol: ReturnType<typeof loop>;
   const best: Car[] = [], scores: number[] = [];
   let wait = .032, since = 0;
   return (dt: number, wet: boolean) => {
     since += dt;
     if ((wait -= dt) > 0) return;
+    const unit = g.pursuit?.unit;
+    if (unit) {
+      const x=unit.x-g.focus.x, z=unit.z-g.focus.z, d=Math.max(1,Math.hypot(x,z));
+      balance ??= pan(out);
+      patrol ??= loop(balance,bank.sirena);
+      balance.pan.setTargetAtTime(clamp(side(x,z,d),-.86,.86),out.context.currentTime,.065);
+      const near = g.pursuit?.phase === "chase" ? .106 : .045;
+      patrol?.set(near*clamp(1-d/140),.16);
+    } else patrol?.set(0,.22);
     if (!g.collider.dynamic.length && !best.length) { wait = .1; return; }
     const elapsed = since;
     since = 0;

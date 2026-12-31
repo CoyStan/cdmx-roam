@@ -19,16 +19,6 @@ export interface Encounter {
   dispose(): void;
 }
 
-/** Ease off behind Luz before she has finished pulling in. Leave the
- * final squeeze of the brake to the rider. Speeds are metres/second. */
-export function approachSpeed(speed: number, status: Encounter["status"], d: number, leg: number, remaining: number, onRoute: boolean) {
-  const close = status === "parked";
-  const cap = close ? Math.sqrt(6 + 10 * Math.max(0, d-13)) :
-    status === "moving" && leg === 3 ? Math.max(3, 6.25 + (d-8)*1.45) : Infinity;
-  const approach = onRoute && leg === 3 && !close ? Math.sqrt(5 + 15 * Math.max(0, remaining-10)) : Infinity;
-  return Math.min(speed, cap, approach);
-}
-
 // The westbound carriageway is nearly straight. A single tangent stays
 // within 45 cm of its centreline across all five edges. Ease away from
 // each kerb and use the derivative of that curve to steer the front axle.

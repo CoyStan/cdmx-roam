@@ -96,12 +96,6 @@ export function createAssignments(g: Game, nav: Navigator, host: PortfolioHost, 
         choice === "visita" ? nextFamily() : choice==="finish" ? "finish" : undefined);
       return;
     }
-    if (choice === "guide") {
-      ride?.toggleGuide();
-      journal.draw(id);
-      panel.querySelector<HTMLElement>('[data-task="guide"]')?.focus();
-      return;
-    }
     host.actions.open("portfolio");
     if (choice === "close") return;
     if (ride) {

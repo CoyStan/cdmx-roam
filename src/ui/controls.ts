@@ -3,15 +3,15 @@ import type { Game } from "../core/types";
 import { driveTaps } from "../drive/taps";
 import { jumpInput, prefs, type Actions } from "./state";
 
-const HELD = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight", "Space"]);
+const HELD = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight", "Space", "KeyX"]);
 type Pad = "left" | "right" | "gas" | "brake" | "drift" | "jump" | "run" | "horn";
 type Hold = { button: HTMLButtonElement; owner?: number | symbol };
-const pending = new Map<number, { button: HTMLButtonElement; x: number; y: number }>();
+const pending = new Map<number, { button: HTMLButtonElement; x: number; y: number; looking?: boolean }>();
 
 /** A second touch may never generate click, even when reported as primary.
  * Route taps through the button's existing activation, including controls
  * mounted later by the radar, street scenes and missions. Holds own their pointers. */
-export function bindHudTaps(hud: HTMLElement) {
+export function bindHudTaps(hud: HTMLElement, glance?: (active: boolean) => boolean) {
   const touched = new WeakSet<HTMLButtonElement>();
   let release: {x:number;y:number;t:number} | undefined;
   const target = (e: Event) => (e.target as Element).closest<HTMLButtonElement>("button:not(.pad, .horn)");
@@ -24,16 +24,29 @@ export function bindHudTaps(hud: HTMLElement) {
     if (e.pointerType !== "touch" || button.disabled) return;
     e.preventDefault();
     touched.add(button);
-    pending.set(e.pointerId, { button, x: e.clientX, y: e.clientY });
+    const id = e.pointerId, press = { button, x: e.clientX, y: e.clientY };
+    pending.set(id, press);
+    if (glance && button.classList.contains("view")) {
+      // Keep the camera tap, even as a second thumb. A deliberate hold
+      // consumes only this press and never toggles first-person mode.
+      window.setTimeout(() => {
+        const held = pending.get(id);
+        if (held === press && glance(true)) held.looking = true;
+      }, 280);
+    }
     try { button.setPointerCapture(e.pointerId); } catch { /* Touch has implicit capture. */ }
   });
-  const cancel = (e: PointerEvent) => pending.delete(e.pointerId);
+  const cancel = (e: PointerEvent) => {
+    if (pending.get(e.pointerId)?.looking) glance?.(false);
+    pending.delete(e.pointerId);
+  };
   hud.addEventListener("lostpointercapture", cancel);
   hud.addEventListener("pointercancel", cancel);
   hud.addEventListener("pointerup", e => {
     const down = pending.get(e.pointerId);
     if (!down) return;
     cancel(e);
+    if (down.looking) return;
     // A real mouse click during this touch may have removed the marker.
     touched.add(down.button);
     // The first touch on a hybrid device can move the HUD under the finger.
@@ -64,7 +77,7 @@ export function createControls(g: Game, a: Actions, stick: HTMLElement) {
   const canvas = g.renderer.domElement, keys = new Set<string>(), i = g.input, knob = stick.firstElementChild as HTMLElement;
   const jump = jumpInput(i);
   const taps = driveTaps(i);
-  let freed = -1e9, looked = false;
+  let freed = -1e9, looked = false, rear = false;
   const touch = { x:0, y:0 };
   const pads = new Map<Pad,Hold>();
   const held = (pad: Pad) => pads.get(pad)?.owner !== undefined;
@@ -83,6 +96,7 @@ export function createControls(g: Game, a: Actions, stick: HTMLElement) {
     if (pedal && !i.brake) taps.freshBrake = true;
     i.brake = pedal;
     i.handbrake = !!on && drive && (!!space || held("drift"));
+    i.lookBack = !!on && drive && (rear || keys.has("KeyX"));
     const moving = Math.hypot(i.x, i.y) > .06;
     if (!moving || drive) jump.runGrace = 0;
     i.run = !!on && !drive && (!!has("ShiftLeft", "ShiftRight") || (moving && held("run")));
@@ -95,19 +109,12 @@ export function createControls(g: Game, a: Actions, stick: HTMLElement) {
     if (downJump && !i.jump) jump.pressed = true;
     i.jump = downJump;
   }
-  let turnOwner: number | symbol | undefined;
-  function cancelHold(id: number, key?: Pad) {
-    if (key && !(key === "brake" && has("KeyS", "ArrowDown"))) taps.cancel(key);
-    if (id === turnOwner && g.bikeGuide) g.bikeGuide.turnPress = 0;
+  function cancelHold(key: Pad) {
+    if (key !== "brake" || !has("KeyS", "ArrowDown")) taps.cancel(key);
   }
   function setOwner(key: Pad, pad: Hold, owner?: number | symbol) {
     pad.owner = owner;
     if (owner !== undefined && g.mode === "drive") taps.press(key);
-    // A quick tap can start and finish between two low-end display frames.
-    if (owner !== undefined && g.bikeGuide && (key === "left" || key === "right")) {
-      turnOwner = owner;
-      g.bikeGuide.turnPress = key === "left" ? -1 : 1;
-    }
     if (key !== "run") pad.button.classList.toggle("down", held(key));
     if (key === "horn") a.horn(held(key));
     apply();
@@ -225,10 +232,9 @@ export function createControls(g: Game, a: Actions, stick: HTMLElement) {
     jump.runGrace = released && i.run && live() && Math.hypot(touch.x,touch.y) > .06 ? .115 : 0;
   }
   function finish(e: PointerEvent) {
-    if (e.type !== "pointerup" && rolls.has(e.pointerId)) cancelHold(e.pointerId);
     forget(e.pointerId);
     for (const [key,pad] of pads) if (pad.owner === e.pointerId) {
-      if (e.type !== "pointerup") cancelHold(e.pointerId,key);
+      if (e.type !== "pointerup") cancelHold(key);
       if (key === "run") liftRun(e.type === "pointerup");
       if (key === "jump" && e.type !== "pointerup" && !keys.has("Space")) cancelJump();
       setOwner(key,pad);
@@ -238,10 +244,15 @@ export function createControls(g: Game, a: Actions, stick: HTMLElement) {
   for (const name of ["pointerup","pointercancel","lostpointercapture"] as const)
     window.addEventListener(name,finish,true);
 
+  function glance(active: boolean) {
+    if (active && (!live() || g.mode !== "drive" || rear)) return false;
+    rear = active;
+    apply();
+    return true;
+  }
   function clear() {
+    rear = false;
     taps.clear();
-    if (g.bikeGuide) g.bikeGuide.turnPress = 0;
-    turnOwner = undefined;
     for (const id of rolls.keys()) forget(id);
     keys.clear();
     pending.clear();
@@ -282,14 +293,6 @@ export function createControls(g: Game, a: Actions, stick: HTMLElement) {
     if (HELD.has(code)) {
       if (live()) {
         if (g.mode === "drive") taps.press(code);
-        if (g.bikeGuide && g.mode === "drive") {
-          const direction = code === "KeyA" || code === "ArrowLeft" ? -1 :
-            code === "KeyD" || code === "ArrowRight" ? 1 : 0;
-          if (direction) {
-            turnOwner = undefined;
-            g.bikeGuide.turnPress = direction;
-          }
-        }
         keys.add(code);
         apply();
         if (g.mode === "walk" && (code.startsWith("Arrow") || /^Key[WASD]$/.test(code))) {
@@ -335,7 +338,7 @@ export function createControls(g: Game, a: Actions, stick: HTMLElement) {
     const active = Array.from(event.touches);
     const on = (button: HTMLElement) => active.some(t => button.contains(t.target as Node));
     for (const [key,pad] of pads) if (typeof pad.owner === "number" && !on(rolls.get(pad.owner)?.origin ?? pad.button)) {
-      if (event.type === "touchcancel") cancelHold(pad.owner,key);
+      if (event.type === "touchcancel") cancelHold(key);
       if (key === "run") liftRun(event.type === "touchend");
       if (key === "jump" && event.type === "touchcancel" && !keys.has("Space")) cancelJump();
       setOwner(key,pad);
@@ -426,5 +429,5 @@ export function createControls(g: Game, a: Actions, stick: HTMLElement) {
   window.addEventListener("pagehide", clear);
   window.addEventListener("orientationchange", clear);
   screen.orientation?.addEventListener("change", clear);
-  return { apply, clear, live, bindHold, looked: () => looked };
+  return { apply, clear, live, bindHold, glance, looked: () => looked };
 }

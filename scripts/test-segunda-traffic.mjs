@@ -30,7 +30,7 @@ const { PROP } = await import("../src/core/types.ts");
 const { prefs } = await import("../src/ui/state.ts");
 const { Car } = await import("../src/drive/fleet.ts");
 const { specOf } = await import("../src/drive/catalog.ts");
-const { lanePiece, curvePiece } = await import("../src/drive/route.ts");
+const { lanePiece, curvePiece, index, follow } = await import("../src/drive/route.ts");
 const { createCourtesy } = await import("../src/drive/courtesy.ts");
 const { CYCLE } = await import("../src/world/furniture-material.ts");
 const { createTraffic, trafficReservations } = await import("../src/drive/traffic.ts");
@@ -111,12 +111,12 @@ async function crossing(signal = false, count = 2) {
   if (count === 2) reset();
   // Start with exactly 17 s of red ahead, independent of cycle length.
   env.uTime.value = CYCLE-17-x*.045-z*.03;
-  function step(seconds, hz = 20) {
+  function step(seconds, hz = 20, expected = count) {
     for (let i=0; i<seconds*hz; i++) {
       env.uTime.value += 1/hz;
       system.update(1/hz);
     }
-    assert.equal(cars.size,count);
+    assert.equal(cars.size,expected);
   }
   return { pair, g, fleet, reset, step };
 }
@@ -167,22 +167,51 @@ test("An opening appears before the next Coahuila crossing at 20 and 60 Hz", asy
   }
 });
 
-test("Guides, timed drivers, reserved streets and sirens retain the original pace", async () => {
+test("Missions, timed drivers, reserved streets and sirens retain the original pace", async () => {
   const { pair, step, reset, g, fleet } = await crossing();
-  for (const mode of ["bikeGuide","taxiGuide","race","reserved","siren"]) {
+  for (const mode of ["turno","taxi","race","reserved","siren"]) {
     reset();
     if (mode === "race") fleet.pilot = () => {};
     else if (mode === "reserved") trafficReservations.set(fleet,{ lanes:[], giveWay:()=>false });
     else if (mode === "siren") { g.vehicle = "patrulla_ssc"; prefs.siren = true; }
-    else g[mode] = {};
+    else g.missionDrive = {kind:mode};
     try {
       step(16);
       for (const [i,c] of pair.entries()) assert.ok(Math.abs(c.speed-measured[i]) < .01, mode);
     } finally {
       prefs.siren = false;
-      fleet.pilot = g.bikeGuide = g.taxiGuide = undefined;
+      fleet.pilot = g.missionDrive = undefined;
       trafficReservations.delete(fleet);
     }
+  }
+});
+
+test("A night race limits new arrivals and releases that limit without removing live traffic", async () => {
+  const { pair, g, fleet, step } = await crossing(false, 5);
+  const random = Math.random;
+  let seed = 374;
+  try {
+    Math.random = () => (seed = (Math.imul(seed,1664525)+1013904223)>>>0)/2**32;
+    g.quality.traffic = 15;
+    fleet.pilot = () => {};
+    g.emit("teleport");
+    step(.05,20,9);
+    // Already visible cars remain even if the quality limit drops.
+    g.quality.traffic = 10;
+    step(.1,20,9);
+    for (const c of pair) assert(fleet.cars.has(c));
+    fleet.pilot = undefined;
+    g.emit("teleport");
+    step(.05,20,10);
+    // A cut with reserved lanes (the Roma race) keeps its full street cast.
+    g.quality.traffic = 15;
+    fleet.pilot = () => {};
+    trafficReservations.set(fleet,{ lanes:[], occupied:()=>false, giveWay:()=>false });
+    g.emit("teleport");
+    step(.05,20,15);
+  } finally {
+    Math.random = random;
+    trafficReservations.delete(fleet);
   }
 });
 
@@ -361,4 +390,58 @@ test("A courtesy lift is declined in the wrong lane, near a follower, a crossing
   for (const [lane,c] of [inside,kerb].entries()) place(c,[lanePiece(edge,1,lane)],20,8,1);
   followAt(g,inside,12);
   assert.ok(!ask().yielding);
+});
+
+test("Orizaba leaves space to turn through the bends but keeps cars on the straight", async () => {
+  // One continuous street edge contains three sharp changes of direction.
+  // A junction-only filter used to leave parked vehicles inside these bends.
+  const bays = [
+    [912.6,1182.8,3.4], [896.8,1137.6,3.4],
+    [905.2,1160.1,2.5], [903.8,1154.7,4.2], [906.2,1150.1,4.2],
+  ];
+  const x=768, z=1280, data={
+    cp:bays.flatMap(([a,b])=>[50*(a-x),50*(b-z)]),
+    cr:bays.map(([, ,h])=>h*32768/Math.PI), cs:bays.map(()=>0), pk:[], pp:[],
+  };
+  const list=new Map([["1,2",{x,z,cx:1,cz:2,data}]]);
+  const cars=new Set();
+  const fleet={kinds,cars,commit(){},quads:{end(){}},
+    add(id,state) {
+      const c=new Car(kinds[id],cars.size,state,null,0);
+      cars.add(c);
+      return c;
+    },
+    remove(c){cars.delete(c);},
+  };
+  const g={
+    graph, walkers:[], mode:"walk", input:{}, heading:0, speed:0,
+    quality:{tier:"high",traffic:0}, focus:new Vector3(919,0,1174),
+    chunks:{list,onAdd:[],onRemove:[]}, camera:new PerspectiveCamera(64,16/9),
+    collider:{dynamic:[],floor:()=>0,sweep:()=>1}, on(){}, emit(){},
+  };
+  const traffic=await createTraffic(g,fleet);
+  traffic.update(.04);
+  for (const [i,[a,b]] of bays.entries()) {
+    const present=[...cars].some(c=>c.tag==="kerb" && Math.hypot(c.x-a,c.z-b)<.1);
+    assert.equal(present,i<2,"bay at "+a+", "+b);
+  }
+});
+
+test("each Florencia approach can turn onto three separate Reforma lanes at the Ángel", () => {
+  const g={graph};
+  index(g);
+  const approaches=new Set();
+  for (const [x,z] of [[25.5,67.5],[39.6,66.5]]) {
+    const {edge}=graph.nearest(x,z,10,e=>e.name==="Calle Florencia" && e.fwd===3);
+    approaches.add(edge);
+    const lanes=[];
+    for (let i=0;i<3;++i) {
+      const [bend,next]=follow(g,lanePiece(edge,1,i),.001);
+      assert(bend.turn>.6);
+      assert.equal(next.edge.name,"Avenida Paseo de la Reforma");
+      lanes.push(next.lane);
+    }
+    assert.deepEqual(lanes,[0,1,2]);
+  }
+  assert.equal(approaches.size,2);
 });

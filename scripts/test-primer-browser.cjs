@@ -10,7 +10,7 @@ const { join } = require("node:path");
 const KEY = "cdmx-turno-v1", OLD = "cdmx-stories-v1";
 const legacy = JSON.stringify({ seen:true, done:["reforma","taxi"], id:"centro", step:2, records:{ bestTip:55 } });
 const origin = { x:907.031, z:1327.183, heading:.364 };
-const cases = ["reload","old","free","direct","focus","small","bootContext","context","light","settings","night","keyboard","touch","highTouch","quota","brake","brakeTouch"];
+const cases = ["reload","old","free","direct","focus","straight","small","bootContext","context","light","settings","night","keyboard","touch","highTouch","quota","brake","brakeTouch"];
 const onPhone = { viewport:{width:390,height:844}, screen:{width:390,height:844},
   locale:"es-MX", isMobile:true, hasTouch:true, deviceScaleFactor:2 };
 
@@ -41,7 +41,8 @@ async function check(browser, url, suite = cases, out) {
         watch.observe(document, { childList:true, subtree:true });
       });
       if (name === "direct") where.searchParams.set("at","-54,27,2.03");
-      if (name === "settings") where.searchParams.set("turno","1");
+      if (!["old","free","direct","night","reload","bootContext"].includes(name)) where.searchParams.set("turno","1");
+      await p.addInitScript(()=>localStorage.setItem("cdmx-turno-steering","1"));
       if (name === "light" || name === "context" || name === "highTouch") where.searchParams.set("q","high");
       if (name === "highTouch") await p.addInitScript(() => {
         // Check allocations at the GL boundary. The source files are the
@@ -95,7 +96,7 @@ async function check(browser, url, suite = cases, out) {
         await idle();
         const [mode, guided, end, active] = await p.evaluate(() => {
           const {g} = window.__town, ui = document.querySelector("#ui");
-          return [g.mode,!!g.bikeGuide,ui.classList.contains("turno-end"),ui.classList.contains("turno-on")];
+          return [g.mode,!!(g.bikeGuide || g.missionDrive),ui.classList.contains("turno-end"),ui.classList.contains("turno-on")];
         });
         if (walk) assert.equal(mode,"walk");
         else assert.notEqual(mode,"title");
@@ -116,8 +117,7 @@ async function check(browser, url, suite = cases, out) {
         await ready();
         await wait(400); await shot("cover");
         if (name === "bootContext") {
-          await key("Enter"); await stage("start");
-          await key("q"); await checkRoam();
+          await key("Enter"); await checkRoam(true);
         } else if (name === "night") {
           await key("Enter"); await checkRoam(true);
           await p.getByText("Photo finish",{exact:false}).first().waitFor();
@@ -134,7 +134,7 @@ async function check(browser, url, suite = cases, out) {
           assert.equal((await data()).paid,120);
         } else if (name === "old") {
           assert.equal((await p.locator(".title .start").innerText()).toLowerCase(),"continuar");
-          assert.match(await p.locator(".title .back").getAttribute("src"),/turno-coleta/);
+          assert.match(await p.locator(".title .back").getAttribute("src"),/portada/);
           await click(".title .start");
           await checkRoam(true);
           const [x,z] = await p.evaluate(() => [window.__town.g.focus.x,window.__town.g.focus.z]);
@@ -145,7 +145,10 @@ async function check(browser, url, suite = cases, out) {
           assert.deepEqual(saved,[legacy,"atardecer","es","0","estudiante"]);
         } else if (name === "direct" || name === "free") {
           if (name === "free") {
-            await click(".lang[lang=es]"); await click(".title .alt-play");
+            await click(".lang[lang=es]");
+            assert.equal(await p.locator(".title .alt-play").isVisible(),false);
+            assert.equal(await p.locator(".title .start").innerText(),"Jugar");
+            await click(".title .start");
           } else {
             assert.equal(await p.locator(".title .alt-play").isVisible(),false);
             await key("Enter");
@@ -165,6 +168,9 @@ async function check(browser, url, suite = cases, out) {
           await shot("walk");
         } else {
           if (phone) await click(".title .start"); else await key("Enter");
+          if (name==="reload") {
+            await checkRoam(true); await key("Escape"); await click(".pause .pt-start");
+          }
           await stage(name === "quota" ? "stop" : "start"); await wait(700); await shot("start");
           assert.equal(await p.evaluate(() => window.__town.g.vehicle),"moto");
           if (name === "highTouch") {
@@ -172,13 +178,46 @@ async function check(browser, url, suite = cases, out) {
             assert.deepEqual(await p.evaluate(() => window.roadLayers),[256,256]);
           }
           assert.equal((await data()).interrupted.elapsed,name === "quota" ? 132 : 0);
-          if (name === "focus") {
+          if (name === "straight") {
+            // Even the old opt-in preference must leave every corner to the player.
+            // The first right is at z = 1223.36. Brake too late to make
+            // the turn, before reaching the shop opposite. Choose our own reset.
+            const pose = () => p.evaluate(() => {
+              const {focus,heading,speed}=window.__town.g;
+              return {x:focus.x,z:focus.z,heading,speed};
+            });
+            const start = await pose();
+            assert.equal(await p.evaluate(()=>localStorage.getItem("cdmx-turno-steering")),"1");
+            await p.keyboard.down("w");
+            let crossing;
+            try {
+              await p.waitForFunction(()=>window.__town.g.focus.z<1227,null,{timeout:18000});
+              crossing=await pose();
+            } finally { await p.keyboard.up("w"); }
+            // A guided scooter used to brake down to cornering speed here.
+            assert(crossing.speed>17 && Math.cos(crossing.heading-start.heading)>.99,JSON.stringify(crossing));
+            await p.keyboard.down("s");
+            try { await p.waitForFunction(()=>window.__town.g.speed<2,null,{timeout:6000}); }
+            finally { await p.keyboard.up("s"); }
+            const reset = p.locator(".pt [data-action=reset]");
+            await reset.waitFor({timeout:7000});
+            const missed = await pose();
+            assert(missed.z<1220 && missed.x<=crossing.x+1,JSON.stringify(missed));
+            await shot("missed");
+            await key("z");
+            await reset.waitFor({state:"hidden"});
+            await p.waitForFunction(z=>window.__town.g.focus.z>z+12,missed.z,{timeout:6000});
+            await shot("back");
+            console.log("Straight on Orizaba",crossing,"missed",missed,"after Z",await pose());
+            await key("Escape"); await click(".pause .pt-leave"); await checkRoam();
+          } else if (name === "focus") {
             for (const selector of [".bar .view", ".bar .pauseb", ".pt [data-action=skip]"]) {
               await key("Tab");
               assert.equal(await p.evaluate(sel => document.activeElement.matches(sel), selector), true, selector);
             }
             await key("Shift+Tab"); await key("Enter");
-            await p.locator(".pause .pt-assist").waitFor();
+            await p.locator(".pause .pt-leave").waitFor();
+            assert.equal(await p.locator(".pause .pt-assist").count(),0);
             await key("Escape");
             await key("q"); await checkRoam();
           } else if (name === "brake" || name === "brakeTouch") {
@@ -217,25 +256,25 @@ async function check(browser, url, suite = cases, out) {
             // Deliberately fit each sequence between two requestAnimationFrames.
             // Synthetic DOM events pin the edge order. The ride below uses CDP.
             const turns = await p.evaluate(() => {
-              const guide = window.__town.g.bikeGuide, seen = [];
+              const input=window.__town.g.input, seen = [];
               const send = (name,phase,id) => document.querySelector(".pad."+name).dispatchEvent(
                 new PointerEvent("pointer"+phase,{pointerType:"touch",pointerId:id,bubbles:true,cancelable:true}));
               send("turn-right","down",271);
               send("turn-right","cancel",271);
-              seen.push(guide.turnPress);
-              send("turn-left","down",272);
+              seen.push(input.x);
+              send("turn-left","down",272); seen.push(input.x);
               send("turn-left","up",272);
               send("gas","down",273);
               send("gas","cancel",273);
-              seen.push(guide.turnPress);
+              seen.push(input.x);
               send("turn-right","down",274);
               send("gas","down",275);
               send("turn-right","cancel",274);
-              seen.push(guide.turnPress,window.__town.g.input.gas);
+              seen.push(input.x,window.__town.g.input.gas);
               send("gas","cancel",275);
               return seen;
             });
-            assert.deepEqual(turns,[0,-1,0,1]);
+            assert.deepEqual(turns,[0,-1,0,0,1]);
             const r = await p.locator(".pad.gas").boundingBox();
             const cdp = await ctx.newCDPSession(p);
             await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2,id:1}]});
@@ -280,8 +319,9 @@ async function check(browser, url, suite = cases, out) {
             await p.reload({waitUntil:"domcontentloaded",timeout:35000}); await ready();
             const resume = (await data()).interrupted;
             assert(resume.elapsed>0 && resume.metres>49, JSON.stringify(resume));
-            assert.match(await p.locator(".title .start").innerText(),/continue/i);
-            await key("Enter"); await stage("ride"); await wait(1200);
+            assert.match(await p.locator(".title .start").innerText(),/^play$/i);
+            assert.match(await p.locator(".title .alt-play").innerText(),/resume/i);
+            await click(".title .alt-play"); await stage("ride"); await wait(1200);
             const z = await p.evaluate(() => window.__town.g.focus.z);
             assert(z<1290 && z>1240, "Restart on a safe approach, z="+z);
             await key("Escape"); assert.equal((await data()).interrupted.elapsed,resume.elapsed);
@@ -319,49 +359,21 @@ async function check(browser, url, suite = cases, out) {
             assert(await p.evaluate(() => window.__town.g.focus.z<1326));
           } else {
             const cdp = phone && await ctx.newCDPSession(p);
-            const buttons = await p.evaluate(() => ["gas","turn-right","turn-left","brake"].map((cls,id) => {
-              const r = document.querySelector(".pad."+cls).getBoundingClientRect();
-              return {x:r.x+r.width/2,y:r.y+r.height/2,id:id+1,force:.5,radiusX:3,radiusY:3};
-            }));
-            const hold = (id,on) => phone ?
-              cdp.send("Input.dispatchTouchEvent",{type:on?"touchStart":"touchEnd",touchPoints:[buttons[id]]}) :
-              p.keyboard[on?"down":"up"](["w","d","a","s"][id]);
             const action = id => phone ? click(".pt [data-action="+id+"]") :
               key(id==="lead" ? "z" : "e");
-            await hold(0,true);
-            const turns = name === "quota" ? [] : ["right","left","left"];
-            for (const [i,dir] of turns.entries()) {
-              await p.locator(".pt[data-hint="+dir+"]").waitFor({timeout:45000});
-              const id = dir === "right" ? 1 : 2;
-              // Exercise very short taps as well as sustained turns.
-              await hold(id,true); if (i === 1) await wait(360); await hold(id,false);
-              if (!i) { await wait(1240); await shot("first-turn"); }
+            {
+              await p.evaluate(() => {
+                window.rideImpacts = [];
+                const g=window.__town.g;
+                g.on("crash",force=>{
+                  if(force>.24) window.rideImpacts.push([Math.round(g.focus.x),Math.round(g.focus.z)]);
+                });
+              });
+              const {deliver}=require("./turno-pilot.cjs");
+              await deliver(p,phone,shot,name==="keyboard" || name==="touch");
             }
-            if (turns.length) { await stage("follow"); await wait(4400); await shot("chase"); }
-            if (name === "keyboard" || name === "touch") {
-              await p.locator(".pt-honk").waitFor({timeout:12500});
-              await shot("beep");
-              if (phone) {
-                const b = await p.locator(".tools .horn").boundingBox();
-                assert(b.width >= 44 && b.height >= 44);
-                buttons.push({x:b.x+b.width/2,y:b.y+b.height/2,id:5});
-              }
-              const beep = async () => {
-                if (!phone) return p.keyboard.press("h",{delay:85});
-                await hold(4,true); await wait(85); await hold(4,false);
-              };
-              await beep();
-              await p.locator(".pt-message p").filter({hasText:/Otra vez|One more/}).waitFor();
-              await wait(150); await beep();
-              await p.locator(".pt-message p").filter({hasText:/salsa/}).waitFor();
-              assert(!await p.locator(".pt-honk").count());
-              assert.equal(await p.evaluate(() => window.__town.g.input.gas),1);
-              await shot("reply");
-            }
-            await p.locator(".pt[data-hint=brake],.pt[data-hint=deliver]").waitFor({timeout:48000});
-            await hold(0,false); await hold(3,true);
             await p.locator(".pt[data-hint=deliver]").waitFor({timeout:8500});
-            await hold(3,false); await action("deliver"); await stage("handoff"); await wait(580);
+            await action("deliver"); await stage("handoff"); await wait(580);
             await shot("exchange"); await stage("paid"); await action("frame"); await stage("photo");
             await wait(460); await shot("portrait");
             if (phone) {
@@ -379,7 +391,15 @@ async function check(browser, url, suite = cases, out) {
             }
             await action("snap"); await stage("lead");
             const save = await data();
-            assert.equal(save.runs,1); assert.equal(save.interrupted,undefined); assert.equal(save.paid,name === "quota" ? 85 : 120);
+            assert.equal(save.runs,1); assert.equal(save.interrupted,undefined);
+            const impacts = await p.evaluate(()=>window.rideImpacts ?? []);
+            console.log("Delivery",save.bestTime,"s, impacts",impacts);
+            // A real rider may scrape another vehicle. Check the actual tip tiers.
+            if (name === "quota") assert(save.bestTime>105);
+            else assert(save.bestTime>0 && save.bestTime<=105);
+            const tip = name === "quota" ? 0 : impacts.length ? 20 : 35;
+            assert.equal(save.bestTip,tip);
+            assert.equal(save.paid,85+tip);
             assert.equal(await p.evaluate(() => !!localStorage.getItem("cdmx-turno-foto-v1")?.startsWith("data:image/jpeg;base64,")), name !== "quota");
             await shot("lead"); await click(".bar .pauseb"); await click(".pt-log summary");
             const proof = p.locator(".pt-proof a");

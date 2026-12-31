@@ -4,15 +4,19 @@
 
 This is the story and design guide for CDMX Roam V4. The player chooses how much of it to follow. Monday takes place when the player accepts the commission. Nothing expires while they walk around the city.
 
-## The first ninety seconds
+## Taking the order
+
+Play starts on foot outside the bakery in Roma Norte. The sports car at the curb is ready for a drive. The player can leave it there, wander off or choose **Pause → First shift**. The special `?turno=1` link leads straight to the order. An interrupted delivery gets its own resume button.
+
+## The first ninety seconds of the shift
 
 1. Start outside Beto’s fonda on Orizaba. The cook, scooter, case and morning street are already there when you take control. One line gives you a reason to work. Ahorita sends the order.
-2. Move when ready. There are 108 metres before the first right. With assistance, one timely tap commits the turn. Then follow Zacatecas, Mérida and Álvaro Obregón. The arrows stay on the pavement.
+2. Move when ready. There are 108 metres before the first right. Brake before the corner, steer through it and straighten the bike on the way out. Then follow Zacatecas, Mérida and Álvaro Obregón. The arrows stay on the pavement.
 3. Luz loses her parking space. You hear the phone and see her message before the orange Vocho pulls out. Let the player recognize her car by its colour and follow it to the kerb near Casa Lamm.
 4. Stop and hand over the chilaquiles. The order always pays. You get 20 pesos more for arriving within 105 seconds of riding, or 35 for making good time with the salsa intact. The clock stops mattering once you have safely pulled up.
 5. Luz asks for a picture with the car. Move the lens and release the shutter. The little print you see is yours. The same photo can replace the hummingbird print you passed at Foto Roma on the first turn.
 
-The first complete assisted rides took about 68 seconds from throttle to the delivery prompt. The player controls the time spent taking the portrait, reading messages and deciding what comes next. A missed turn has a route recovery action. A late delivery still unlocks the photograph and the studio.
+The GPS provides directions. Every change of speed and direction is in the rider’s hands. The player controls the time spent taking the portrait, reading messages and deciding what comes next. A missed turn has a route recovery action. A late delivery still unlocks the photograph and the studio.
 
 ## Stay with Luz, take a job or ride away
 

@@ -6,9 +6,9 @@ import { button, thumbnail } from "../portfolio/journal";
 import type { Line } from "../portfolio/copy";
 import "./cab.css";
 
-export type CabAction="go"|"guide"|"recover"|"book";
+export type CabAction="go"|"recover"|"book";
 export type Ride = {
-  near:boolean; slow:boolean; started:boolean; guided:boolean;
+  near:boolean; slow:boolean; started:boolean;
   stuck:boolean; gap:number; line:string; shown:boolean;
 };
 const put=(e:HTMLElement,value:string)=>{ if (e.textContent!==value) e.textContent=value; };
@@ -25,9 +25,9 @@ export function cabHud(ctx:Desk,trip:{id:string;place:Line;speaker:Line},nav:Nav
     b.setAttribute("aria-keyshortcuts",hotkey);
     return b;
   }
-  const guide=command("guide","R"),reset=command("recover","Z"),book=command("book","B");
+  const reset=command("recover","Z"),book=command("book","B");
   const place=el("","b"), dist=el("","small");
-  const head=el("pf-head","div",place,dist), tools=el("pf-toggles","div",guide,book);
+  const head=el("pf-head","div",place,dist), tools=el("pf-toggles","div",book);
   const meter=el("pf-loadout","div",head,tools);
   const arrow=el("","i"), step=el("","b"), gps=el("pf-turn","div",arrow,step);
   const from=el("","strong"), remark=el("","span"), note=el("pf-call","div",from,remark);
@@ -38,13 +38,12 @@ export function cabHud(ctx:Desk,trip:{id:string;place:Line;speaker:Line},nav:Nav
   if (photo) root.append(photo);
   else snap.hidden=true;
   ui.root.after(root);
-  let stage="",mode="",last="",locale="",active="";
+  let stage="",mode="",last="",locale="";
   function render(v:Ride) {
     const next=v.near ? "stop" : v.started ? "ride" : "start";
     const touch=shell.classList.contains("fingers")?"yes":"no";
     if (touch!==mode) root.dataset.touch=mode=touch;
-    const value=String(v.guided);
-    if (v.near || next!==stage || value!==active || locale!==g.lang) {
+    if (v.near || next!==stage || locale!==g.lang) {
       if (next!==stage) root.dataset.stage=stage=next;
       locale=g.lang;
       put(place,trip.place[g.lang]);
@@ -54,10 +53,7 @@ export function cabHud(ctx:Desk,trip:{id:string;place:Line;speaker:Line},nav:Nav
         hasPhoto ? text("Pedir foto","Ask for a photo") : "");
       snap.disabled=v.near && !v.slow;
       put(reset,text("Reubicar","Recenter"));
-      put(guide,text("Guía","Assist")+(v.guided ? " ✓" : ""));
       put(book,text("Viaje","Ride"));
-      if (active!==value) guide.setAttribute("aria-pressed",active=value);
-      guide.setAttribute("aria-label",text("Dirección asistida","Steering assist"));
       book.setAttribute("aria-label",text("Opciones del viaje","Ride options"));
     }
     show(reset,v.stuck && !v.near);

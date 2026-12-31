@@ -11,7 +11,7 @@ const routes = {
 const heading = (a,b) => Math.atan2(b[0]-a[0],b[1]-a[1]);
 const wrap = a => Math.atan2(Math.sin(a),Math.cos(a));
 const clamp = (x,min,max) => Math.max(min,Math.min(max,x));
-const pads = {w:"gas",a:"turn-left",s:"brake",d:"turn-right",Space:"drift"};
+const pads = {w:"gas",a:"turn-left",s:"brake",d:"turn-right",Space:"drift",h:"horn"};
 
 async function driver(page, touch) {
   const cdp = touch && await page.context().newCDPSession(page);
@@ -37,7 +37,7 @@ async function driver(page, touch) {
     }
     for (const k of keys) if (k && !pressed.has(k)) {
       if (!touch) { await page.keyboard.down(k); pressed.set(k,null); continue; }
-      const pad = await page.locator(".pad."+pads[k]).boundingBox({timeout:1300});
+      const pad = await page.locator(k==="h" ? ".tools .horn" : ".pad."+pads[k]).boundingBox({timeout:1300});
       if (!pad && (await read()).phase === "finish") return;
       assert(pad, "Missing touch pedal "+k);
       const point = {x:pad.x+pad.width/2,y:pad.y+pad.height/2,

@@ -12,6 +12,7 @@ export function createChase(g: Game, body: Readonly<Body>, cockpit?: Pick<Return
   const placeCamera = createBoom(g), eye = new Vector3(), look = new Vector3();
   const viewport = new Vector2();
   let paired = 0;
+  let rear = false;
   let yaw = 0, orbit = 0, orbitView = 0, tilt = 0, idle = 2, fov = 60, zoom = 1, reachBack = 1, fresh = true;
   let roadY = 0, reverse = 0, preview = 0, impulse = 0, compression = 0, shake = 0, thud = 0;
 
@@ -53,7 +54,25 @@ export function createChase(g: Game, body: Readonly<Body>, cockpit?: Pick<Return
     const j = calm ? 0 : shake * .065 + Math.min(.018, thud * .02);
     const jx = j && Math.sin(clock * 49) * j, jy = j && Math.cos(clock * 57) * j;
     let lens: number;
-    if (g.firstPerson) {
+    const cut = rear !== !!i.lookBack;
+    rear = !!i.lookBack;
+    if (rear) {
+      // Cut straight to the road behind. A spinning camera would obscure
+      // the next turn. Keep the usual zoom, orbit and steering untouched.
+      const x = Math.sin(c.heading), z = Math.cos(c.heading);
+      const cabin = g.firstPerson;
+      const arm = cabin ? -.6 : s.arm * (portrait ? 1.19 : 1.04);
+      const y = Math.max(roadY + tall + (cabin ? .28 : 1.65), roadY + (cabin ? 1.8 : 3.1));
+      eye.set(c.x + x*arm, y, c.z + z*arm);
+      const span = placeCamera(eye, tall*.7, dt, fresh || cut);
+      const behind = cabin ? 10 : 2.9*span + .2;
+      look.set(c.x - x*behind, roadY + (cabin ? 1.1 : tall*.66 + .4), c.z - z*behind);
+      cam.lookAt(look);
+      // Follow turns in the background so release is immediate.
+      yaw = c.heading;
+      preview = 0;
+      lens = cabin ? 78 : portrait ? 73 : 62;
+    } else if (g.firstPerson) {
       const seat = cockpit?.eye(c) ?? s.eye, k = Math.sin(c.heading), q = Math.cos(c.heading);
       const roll = calm ? 0 : c.roll, ex = seat[0] - (moto ? 1.2 * Math.sin(roll) : 0), ez = seat[2];
       const up = seat[1] + (calm ? 0 : c.heave + jy) - (moto ? 1.2 * (1 - Math.cos(roll)) : 0);
@@ -106,7 +125,7 @@ export function createChase(g: Game, body: Readonly<Body>, cockpit?: Pick<Return
       const hy = roadY + tall * .62 + .55, roof = c.y + tall + .38;
       eye.set(c.x - Math.sin(h) * side + Math.cos(h) * jx,
         Math.max(roof, hy + top + jy - push * .32), c.z - Math.cos(h) * side - Math.sin(h) * jx);
-      const arm = placeCamera(eye, tall * .7, dt, fresh);
+      const arm = placeCamera(eye, tall * .7, dt, fresh || cut);
       const limit = calm ? .45 : .4;
       let sweep = clamp(wrap(want - yaw) - preview * (calm ? 1 : .85), -limit, limit);
       if (chase && narrow) {
@@ -142,7 +161,7 @@ export function createChase(g: Game, body: Readonly<Body>, cockpit?: Pick<Return
       lens = (portrait ? 65 : 58) + speed * (moto ? 11 : 12);
     }
     // A view switch at speed should land at the correct zoom immediately.
-    fov += (lens - fov) * (fresh || calm ? 1 : ease(g.firstPerson || moto ? 3 : 4.5, dt));
+    fov += (lens - fov) * (fresh || cut || calm ? 1 : ease(g.firstPerson || moto ? 3 : 4.5, dt));
     fresh = false;
     return fov;
   }

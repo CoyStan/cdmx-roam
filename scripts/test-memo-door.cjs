@@ -34,7 +34,7 @@ async function run(browser,url,name,out,seed) {
   const control=id=>touch?tap(mo(id)):press(keys[id]);
   const free=()=>p.waitForFunction(()=>{
     const {g}=window.__town;
-    return !g.paused&&g.mode==="walk"&&!g.bikeGuide&&!g.selfPortrait&&!g.portraitSpace&&!g.photo&&
+    return !g.paused&&g.mode==="walk"&&!g.missionDrive&&!g.selfPortrait&&!g.portraitSpace&&!g.photo&&
       !document.querySelector(".pt,.mo-live,.mo-lock,.mo-on,.fr-on,.aw-message");
   });
   const shot=async tag=>{

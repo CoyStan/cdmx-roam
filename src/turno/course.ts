@@ -1,7 +1,7 @@
 // A riding line on the existing one-way streets. The street graph includes
 // Orizaba's slip lane. Use its tangent, so the first bend starts before the
 // Zacatecas corner rather than at the street sign.
-import { clamp, wrap } from "../drive/body";
+import { clamp } from "../drive/body";
 import type { Pose } from "../drive/place";
 import { MOTO_START, TURN_POINTS } from "./route";
 
@@ -46,8 +46,6 @@ function makeLine() {
 }
 const { path, bends, length } = makeLine();
 export const totalMetres = length;
-export const CRUISE = 25.6;
-export const TURN_TAP = 39;
 // Estimate a comfortable stop short of the apex. Include a short reaction
 // interval so somebody reading the street sign can still make a clean corner.
 export function brakeIn(speed: number) {
@@ -63,14 +61,12 @@ export function sample(s: number, out: Pose) {
   out.heading = Math.atan2(b.x-a.x, b.z-a.z);
 }
 
-/** Guidance supplies only control inputs. The rider can leave the course,
- * countersteer or brake at any point. Every turn requires a player's input. */
+/** Project the bike onto the route for signs, detours and the encounter. */
 export function createCourse() {
-  const point = { x: 0, z: 0, heading: 0 }, aim = { ...point };
-  const control = { speed: CRUISE, steer: 0, corner: false, intent: 0 };
-  const result = { control, s: 0, lateral: 0, leg: 0, next: 0, turnIn: bends[0], facing: true, wrong: false };
-  let armed = -1, last = -1, release = 0, elapsed = 0, releaseSign = 0, opposite = 0;
-  function update(dt: number, pos: Point, heading: number, speed: number, steer: number, turnWindow = TURN_TAP) {
+  const point = { x: 0, z: 0, heading: 0 };
+  const result = { s: 0, lateral: 0, leg: 0, next: 0, turnIn: bends[0], facing: true, wrong: false };
+  let elapsed = 0;
+  function update(dt: number, pos: Point, heading: number) {
     let best = Infinity, s = 0;
     for (let i = 1; i < path.length; ++i) {
       const a = path[i-1], b = path[i], l = b.s-a.s;
@@ -84,53 +80,6 @@ export function createCourse() {
     const turnIn = (bends[leg] ?? length) - s;
     sample(s, point);
     const facing = Math.cos(point.heading - heading);
-    const sign = leg === 0 ? 1 : -1;
-    const close = lateral < 6 && facing > .42;
-    if (leg !== last) {
-      releaseSign = last === 0 ? 1 : -1;
-      release = armed === last && last >= 0 ? .5 : 0;
-      armed = -1;
-      opposite = 0;
-      last = leg;
-    }
-    release = Math.max(0, release-dt);
-    if (leg < 3 && close && turnIn <= turnWindow && sign*steer > .13) armed = leg;
-    if (steer*sign < -.15 || !close || turnIn > turnWindow+2) armed = -1;
-    // Absorb a held key for the last half-second as the bike straightens.
-    // A fresh press always gets immediate manual steering back.
-    if (steer*releaseSign < .06) release = 0;
-    control.corner = armed >= 0 || release > 0;
-    // A countersteer cancels the arc immediately. Keep its original sign
-    // while the opposite control is held, so the driver can also override
-    // the speed cap on every physics tick until release or a fresh tap.
-    const countering = close && steer*control.intent < -.15;
-    // A short correction keeps the gentle approach. A deliberate hold
-    // can also take a different street without first accepting the turn.
-    opposite = leg < 3 && close && turnIn <= turnWindow && steer*sign < -.5 ? opposite + dt : 0;
-    control.intent = armed >= 0 || opposite >= .24 ? sign :
-      release > 0 ? releaseSign : countering ? control.intent : 0;
-    const bend = leg < 3 && turnIn < 62 && close;
-    // An early tap commits to a flowing arc. If no turn is requested,
-    // slow down further to leave time to decide. No steering at the apex
-    // until the rider actually asks for this direction.
-    const apex = armed >= 0 ? 64 : 43;
-    control.speed = bend ? Math.min(CRUISE, Math.sqrt(apex + 16.8 * Math.max(0, turnIn-13))) : CRUISE;
-    control.steer = 0;
-    if (close && (control.corner || facing > .82) && speed > .6 && s < length-1) {
-      const ahead = clamp(3.2 + speed*.29, 4.6, 9.8);
-      // With no turn command the line ends at the approach. Don't carry
-      // someone through a corner automatically, even at very low speeds.
-      if (bend && armed < 0 && turnIn < ahead+9) {
-        sample(bends[leg]-11, aim);
-        aim.x += Math.sin(aim.heading)*(ahead+11-turnIn);
-        aim.z += Math.cos(aim.heading)*(ahead+11-turnIn);
-      } else sample(s + ahead, aim);
-      const error = wrap(heading - Math.atan2(aim.x-pos.x, aim.z-pos.z));
-      const yaw = 2*speed*Math.sin(error) / ahead;
-      const limit = 13.73 / Math.max(speed, 3.2);
-      const max = control.corner ? 1 : .64;
-      control.steer = clamp(yaw * 1.18 / limit, -max, max);
-    }
     elapsed = lateral > 7 || facing < -.3 ? elapsed + dt : 0;
     result.s = s;
     result.leg = leg;
@@ -141,5 +90,5 @@ export function createCourse() {
     result.wrong = elapsed > 1.2;
     return result;
   }
-  return { update, reset() { last = armed = -1; elapsed = release = opposite = control.intent = 0; } };
+  return { update, reset() { elapsed = 0; } };
 }

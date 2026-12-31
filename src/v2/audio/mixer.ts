@@ -81,7 +81,7 @@ function createHorns(g: Game, out: AudioNode, audible: () => boolean, side: Retu
   // Only a Vocho or an occasional pink cab answers a quick greeting.
   // Track its actual owner until the response, without a timer or traffic AI.
   function reset() { pressed = -1; pending = undefined; }
-  const quiet = () => !audible() || g.mode !== "drive" || g.photo || g.bikeGuide || g.taxiGuide
+  const quiet = () => !audible() || g.mode !== "drive" || g.photo || g.missionDrive
     || /ecobici|metrobus|pesero|trolebus|bomberos/.test(g.vehicle ?? "");
   for (const event of ["mode", "teleport", "photo", "sheet", "siren"] as const) g.on(event, reset);
   g.on("horn", held => {

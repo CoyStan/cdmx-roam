@@ -6,7 +6,7 @@ import { drive } from "../drive/driving";
 import { sprint } from "../v2/missions/rides";
 import type { Story } from "../v2/missions/stories";
 import { createCustomer } from "./customer";
-import { brakeIn, CRUISE, createCourse, sample, totalMetres, TURN_TAP } from "./course";
+import { brakeIn, createCourse, sample, totalMetres } from "./course";
 import { createGuidance } from "./guidance";
 import { capture, shiftCamera } from "./camera";
 import { createShiftHud, type ShiftAction, type ShiftView } from "./hud";
@@ -15,7 +15,7 @@ import { checkpoint, pay, readShift, savePhoto } from "./save";
 import { createShiftPause } from "./pause";
 import { createShiftSound } from "./sound";
 import { sweepFee } from "./portfolio/wallet";
-import { approachSpeed, createEncounter, type Encounter } from "./vocho";
+import { createEncounter, type Encounter } from "./vocho";
 
 interface Host {
   busy(): boolean;
@@ -53,9 +53,6 @@ export function createShift(g: Game, nav: Navigator, host: Host) {
     parked?.car.dispose();
     parked = undefined;
   }
-  const assistance = "cdmx-turno-steering";
-  let assist = true;
-  try { assist = localStorage.getItem(assistance) !== "0"; } catch { /* local only */ }
   const canStart = () => !active() && !host.busy() && g.mode !== "title";
   const route = (story: Story = sprint) => {
     host.closeModal();
@@ -78,11 +75,6 @@ export function createShift(g: Game, nav: Navigator, host: Host) {
     portfolio: () => {
       if (run?.ending()) run.act("portfolio");
       else if (canStart()) host.portfolio?.();
-    },
-    assist: () => assist,
-    setAssist(on) {
-      assist = on;
-      try { localStorage.setItem(assistance, on ? "1" : "0"); } catch { /* local only */ }
     },
     reset: () => run?.reset(),
     leave() {
@@ -227,7 +219,7 @@ export function createShift(g: Game, nav: Navigator, host: Host) {
       }
       marks.dispose();
       camera.dispose();
-      g.bikeGuide = undefined;
+      g.missionDrive = undefined;
       run = undefined;
       nav.clearRoute();
       host.clear();
@@ -313,8 +305,8 @@ export function createShift(g: Game, nav: Navigator, host: Host) {
         else g.emit("action");
       }
     }
-    const guide: NonNullable<Game["bikeGuide"]> = { speed: assist ? CRUISE : Infinity, steer: 0, corner: false };
-    g.bikeGuide = guide;
+    const ride: NonNullable<Game["missionDrive"]> = { kind: "turno" };
+    g.missionDrive = ride;
     target();
     save();
     if (saved?.elapsed) camera.cut();
@@ -322,13 +314,6 @@ export function createShift(g: Game, nav: Navigator, host: Host) {
     return {
       ending, primary, reset, act, save, dispose, honk, frameKey: camera.frameKey,
       beforeInput(dt: number) {
-        // Disabling assist from pause must take effect before the first
-        // physics tick, including if the rider was midway through a bend.
-        if (!assist) {
-          guide.speed = Infinity;
-          guide.steer = guide.intent = 0;
-          guide.corner = false;
-        }
         if (g.input.lookX || g.input.lookY) manualLook = 2;
         else manualLook = Math.max(0, manualLook-dt);
       },
@@ -392,11 +377,7 @@ export function createShift(g: Game, nav: Navigator, host: Host) {
         if (close && !manualLook && g.mode === "drive" && !g.firstPerson) camera.approach(dt, d);
         nudge -= dt;
         view.blocked = nudge > 0 && near;
-        // In manual, an early lane correction should not silence the actual
-        // turn cue. Only acknowledge steering when the junction is close.
-        const turnWindow = assist ? TURN_TAP : 11;
-        const line = course.update(dt, g.focus, g.heading, g.speed, g.input.x || guide.turnPress || 0, turnWindow);
-        guide.turnPress = 0;
+        const line = course.update(dt, g.focus, g.heading);
         const onRoute = line.lateral < 6 && line.facing && g.mode === "drive";
         const next = TURN_POINTS[line.next];
         if (onRoute && moving && line.leg >= leg) {
@@ -414,7 +395,7 @@ export function createShift(g: Game, nav: Navigator, host: Host) {
         // Luz texts on the straight. At the junction let the moving car and
         // its horn take over so the player can concentrate on the turn.
         if (warnedAt===Infinity && car.status==="waiting" && moving && onRoute &&
-            line.leg===2 && line.turnIn<=(assist ? 202 : 225) && line.turnIn>105) {
+            line.leg===2 && line.turnIn<=225 && line.turnIn>105) {
           warnedAt=played;
           sound.message();
         }
@@ -442,41 +423,33 @@ export function createShift(g: Game, nav: Navigator, host: Host) {
         }
         // Aim a couple of metres inside the handoff zone. An immediate
         // squeeze and a slower switch from Gas to Brake should both work.
-        const brakingDistance = 8.8 + g.speed * (.12 + g.speed / 29.8);
-        // Assisted turns take a tap in advance. Manual riders need the prompt
-        // just before steering, and no second instruction through the apex.
-        const promptTurn = !onRoute ? view.turnIn < 18 : assist ? view.turnIn < TURN_TAP-3 && !line.control.corner :
-          view.turnIn > 0 && view.turnIn <= turnWindow && !line.control.corner;
+        const brakingDistance = 7.8 + g.speed * (.10 + g.speed / 31);
+        const promptTurn = !onRoute ? view.turnIn < 18 :
+          view.turnIn > 0 && view.turnIn <= 11 && Math.abs(g.input.x) < .15;
         // The warning distance shrinks faster than the bike travels under
         // braking. Hold the cue through one squeeze and leave room to coast.
         // A fresh burst of gas can still bring back the warning.
-        if (assist || !onRoute || !next || view.turnIn <= 10 || g.speed < 1) {
+        if (!onRoute || !next || view.turnIn <= 10 || g.speed < 1) {
           brakingFor = coastTo = -1;
         } else if (brakingFor === line.leg) {
           if (g.speed <= 11.5) { coastTo = line.leg; brakingFor = -1; }
         } else if (g.speed > (coastTo === line.leg ? 14 : 10.8) && view.turnIn < brakeIn(g.speed)) {
           brakingFor = line.leg;
         }
-        // In manual a rider can close quickly even while the Vocho is
+        // A rider can close quickly even while the Vocho is
         // running flat out. Warn on closing speed, never on proximity alone.
         const closing = Math.max(0, g.speed-car.speed);
-        const catching = !assist && view.inSight && closing > 3 &&
+        const catching = view.inSight && closing > 3 &&
           d < 6.5 + closing*(.4 + closing/22);
         view.hint = canDeliver ? "deliver" : g.mode !== "drive" ? "mount" :
           brakingFor === line.leg || catching || (close && d < brakingDistance && g.speed > .5) ? "brake" : !begun || g.speed < 1 && gas < .1 ? "gas" :
           promptTurn && (view.turn === "left" || view.turn === "right") ? view.turn : "none";
-        // There is no speed governor on a detour or in manual. Keep the
-        // encounter alive, including her signals and the final brake cue.
-        guide.speed = assist && onRoute ?
-          approachSpeed(line.control.speed, car.status, d, line.leg, totalMetres - line.s, true) : Infinity;
-        guide.metres = onRoute ? line.s : undefined;
-        view.assist = assist && onRoute;
-        guide.steer = view.assist ? line.control.steer : 0;
-        guide.corner = view.assist && line.control.corner;
-        guide.intent = view.assist ? line.control.intent : 0;
-        view.armed = guide.corner && !!next && line.turnIn <= TURN_TAP;
+        ride.metres = onRoute ? line.s : undefined;
         still = gas > .2 && g.speed < 1.1 ? still + dt : 0;
-        view.recover = !near && g.mode === "drive" && (still > 1.8 || line.wrong || view.turn === "back");
+        // At full throttle a rider can pass the whole delivery zone during
+        // the normal wrong-way grace period. Allow an immediate retry.
+        const passed = close && line.leg === 3 && line.s >= totalMetres - 1 && d > 12;
+        view.recover = !near && g.mode === "drive" && (passed || still > 1.8 || line.wrong || view.turn === "back");
         greet(totalMetres - line.s);
         customer.update(dt, car.locate(), close ? "arrived" : "waiting");
         marks.update(line.s, line.turnIn, !near && onRoute && played > .65, !near && car.status !== "waiting" ? car.locate() : undefined);

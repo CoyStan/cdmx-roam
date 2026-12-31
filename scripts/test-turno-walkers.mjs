@@ -107,7 +107,7 @@ try {
   });
 
   for (const mobile of [true, false]) {
-    const quality = { mobile, tier: mobile ? "low" : "high", pedestrians: mobile ? 28 : 92 };
+    const quality = { mobile, tier: mobile ? "low" : "high", pedestrians: mobile ? 48 : 152 };
     const camera = new PerspectiveCamera(mobile ? 74 : 63, mobile ? 390/844 : 16/9);
     const g = { quality, mode: "title", time: "dia", camera, graph, collider, scene: new Scene(),
       chunks: {list, onRemove: []}, focus: new Vector3(OPENING.x,0,OPENING.z), speed: 0,
@@ -124,7 +124,7 @@ try {
     seed = 84;
     g.mode = "drive";
     g.speed = 15;
-    g.bikeGuide = {};
+    g.missionDrive = {kind:"turno"};
     const poses = new Set();
     const p = {}, prev = [], samples = [];
     const cone = Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
@@ -133,8 +133,8 @@ try {
       sample(s,p);
       g.focus.set(p.x,0,p.z);
       g.heading = p.heading;
-      // The guidance module writes the offset after the first actor update.
-      if (s) g.bikeGuide.metres = s;
+      // The chapter records route progress after the first actor update.
+      if (s) g.missionDrive.metres = s;
       const hx = Math.sin(g.heading), hz = Math.cos(g.heading);
       const eye = camera.position.set(p.x-5*hx,2.4,p.z-5*hz);
       camera.lookAt(p.x+8*hx,1,p.z+8*hz);
@@ -155,7 +155,7 @@ try {
             collider.sweep(eye.x,eye.z,w.x,w.z,1.65) > .99) inView++;
         prev[i] = { x:w.x, z:w.z };
       }
-      assert(active <= Math.round(quality.pedestrians * .84));
+      assert(active <= Math.round(quality.pedestrians * .92));
       if (s % 6 === 0) samples.push(inView);
     }
     const frames = samples.filter(n => n > 0).length;

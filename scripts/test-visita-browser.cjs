@@ -36,7 +36,7 @@ async function run(b,url,name,out,seed,prints) {
   const viewport={width,height};
   const ctx=await b.newContext({viewport,screen:viewport,locale:touch?"es-MX":"en-US",hasTouch:touch,
     isMobile:touch,deviceScaleFactor:touch?2:1,reducedMotion:has("still")?"reduce":"no-preference"});
-  const p=await ctx.newPage(),cdp=touch&&await ctx.newCDPSession(p),errors=[],measures=[],travel=[];
+  const p=await ctx.newPage(),errors=[],measures=[],travel=[];
   p.setDefaultTimeout(9000);
   const where=new URL(url);
   where.searchParams.set("qa","1");
@@ -104,36 +104,18 @@ async function run(b,url,name,out,seed,prints) {
     await stage("cab",680,"start-"+at);
     await p.waitForFunction(()=>window.__town.g.vehicle==="taxi_rosa"&&window.__town.nav.snapshot.route,null,{timeout:14000});
     assert.equal(await read("current"),at);
-    const guide=p.locator(".vm-cab [data-cab=guide]");
-    assert.equal(await guide.getAttribute("aria-pressed"),"true");
-    await cab("r","guide");await wait(120);assert.equal(await guide.getAttribute("aria-pressed"),"false");
-    await cab("r","guide");await wait(120);assert.equal(await guide.getAttribute("aria-pressed"),"true");
+    assert.equal(await p.locator(".vm-cab [data-cab=guide]").count(),0);
+    assert.equal(await p.evaluate(()=>window.__town.g.missionDrive?.kind),"taxi");
     if(has("fp")) { await click(".bar .view");await wait(430);await shot("fp"); }
   }
   async function skip() {
     await cab("b","book");await p.locator("[data-monday=skip]").waitFor();
     await shot("options");await menu("skip");
   }
-  let pedal,buttons;
-  async function input(key) {
-    if (pedal===key) return;
-    if (pedal) {
-      if (touch) await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
-      else await p.keyboard.up(pedal);
-    }
-    pedal=key;
-    if(key) {
-      if(touch)await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[buttons[key]]});
-      else await p.keyboard.down(key);
-    }
-  }
+  let pilot;
   async function snap(at) {
-    if (touch && pedal) {
-      const rect=await p.locator(".vm-cab [data-cab=go]").boundingBox();
-      const point={id:3,x:rect.x+rect.width/2,y:rect.y+rect.height/2,radiusX:3,radiusY:3,force:.66};
-      await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[buttons[pedal],point]});
-      await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[point]});
-    } else await cab("e","go");
+    await pilot?.release();
+    await cab("e","go");
     await wait(430);await shot("glimpse-"+at);
     const image=await photo("window-"+at);
     assert.equal(await p.locator(".vm-glimpse img").getAttribute("src"),image);
@@ -146,21 +128,16 @@ async function run(b,url,name,out,seed,prints) {
     });
     assert.equal(route.end.id,"story-foto-taxi-"+at);
     console.log(name,at,Math.round(route.length)+" m");
-    if(touch)buttons=await p.evaluate(()=>Object.fromEntries(["gas","brake"].map((cls,i)=>{
-      const b=document.querySelector(".pad."+cls),r=b.getBoundingClientRect();
-      const x=r.x+r.width/2,y=r.y+r.height/2;
-      if(!b.contains(document.elementFromPoint(x,y)))throw Error("Blocked "+cls);
-      return [i?"s":"w",{x,y,id:i+1,force:.5,radiusX:3,radiusY:3}];
-    })));
+    pilot=await require("./road-pilot.cjs").roadPilot(p,touch);
     const start=Date.now();
     let last,next=0,nextShot=7,attempt=0,still=0,free=0,brake=false,captured=false;
-    await input("w");
     while(Date.now()-start<485000) {
-      await wait(70);
+      const limit=brake ? 0 : await pilot.step();
+      await wait(25);
       const r=await p.evaluate(()=>{
         const {g,nav,info}=window.__town;
         return {stage:document.querySelector(".vm-cab")?.dataset.stage,car:g.vehicle,x:g.focus.x,z:g.focus.z,
-          speed:g.speed,guide:g.taxiGuide?.speed,hits:window.cabHits,remaining:Math.round(nav.snapshot.remainingM),
+          speed:g.speed,hits:window.cabHits,remaining:Math.round(nav.snapshot.remainingM),
           version:nav.snapshot.version,fps:info.fps,heap:Math.round(performance.memory?.usedJSHeapSize/1e6)};
       });
       const t=(Date.now()-start)/1000,dt=Math.min(.25,t-(last?.t??0));
@@ -173,13 +150,13 @@ async function run(b,url,name,out,seed,prints) {
       if(change)console.log(name,r.stage,Math.round(t)+"s",r.remaining+"m",r.hits+" bumps");
       last={t,...r};
       if(r.stage==="stop" && r.speed<1.16) {
-        await input();await wait(420);await shot("stop");
+        await pilot.release();await wait(420);await shot("stop");
         await cab("e","go");return;
       }
-      if(!brake && r.remaining<30 && d<Math.max(11.5,r.speed*r.speed/20+7)) {brake=true;await input("s");}
+      if(!brake && r.remaining<30 && d<Math.max(11.5,r.speed*r.speed/20+7)) {brake=true;await pilot.brake();}
       else if(brake && r.speed<1.15) {
-        await input(); await wait(300);
-        if(r.stage!=="stop"){await input("w");brake=false;}
+        await pilot.release(); await wait(300);
+        if(r.stage!=="stop"){brake=false;}
       }
       if(touch && t>4 && t<7 && !captured) {await snap(at);captured="first";}
       if(r.remaining<route.length*.63 && r.remaining>150 && captured!==true && r.speed>3) {
@@ -188,11 +165,11 @@ async function run(b,url,name,out,seed,prints) {
       still=r.speed<1.4 && t>3 && !brake?still+dt:0;
       // Give queued traffic a full light cycle. A rising speed cap alone
       // doesn't mean we're stranded just as the car in front pulls away.
-      free=still>0 && (r.guide??Infinity)>=1.5 ? free+dt : 0;
+      free=still>0 && limit>=1.5 ? free+dt : 0;
       if((still>44 || free>4)&&await p.locator(".vm-cab [data-cab=recover]").isVisible()) {
-        await input();await shot("stuck-"+attempt);
+        await pilot.release();await shot("stuck-"+attempt);
         assert(++attempt<=5,"Too many recoveries");
-        await cab("z","recover");await wait(270);await input("w");still=free=0;
+        await cab("z","recover");await wait(270);still=free=0;
       }
       if(t>=nextShot) {await shot("drive-"+Math.round(t)); nextShot=t+26;}
       assert(r.hits<=70,"Many collisions");
@@ -264,7 +241,7 @@ async function run(b,url,name,out,seed,prints) {
     await load();await index("bus");await bus();await depart(id);
     if(has("cancel")) {
       await cab("b","book");await menu("leave");
-      await p.waitForFunction(()=>!window.__town.g.taxiGuide&&!document.querySelector(".mo-live,.vm-cab"));
+      await p.waitForFunction(()=>!window.__town.g.missionDrive&&!document.querySelector(".mo-live,.vm-cab"));
       await index("cab");await depart(id);
     }
     if(has("drive"))await drive(id);
@@ -284,7 +261,7 @@ async function run(b,url,name,out,seed,prints) {
     }
     await press("b","next");
     await p.waitForFunction(()=>window.__town.nav.snapshot.destination?.id==="story-night"&&!window.__town.g.selfPortrait&&
-      !window.__town.g.taxiGuide&&!window.__town.g.portraitSpace&&!document.querySelector(".mo-live,.vm-cab,.mo-lock,.fr-on,.vm-page"));
+      !window.__town.g.missionDrive&&!window.__town.g.portraitSpace&&!document.querySelector(".mo-live,.vm-cab,.mo-lock,.fr-on,.vm-page"));
     await wait(400);await shot("luz");
     await index("fridge");await stage("fridge",780,"kept");
     await press("z","room");await stage("home",1200);
@@ -298,6 +275,7 @@ async function run(b,url,name,out,seed,prints) {
     console.error(name,errors,await p.locator(".mo-live,.vm-cab,.portfolio:visible").allInnerTexts().catch(()=>[]));
     throw e;
   } finally {
+    await pilot?.close().catch(()=>{});
     if(out)writeFileSync(join(out,name+".json"),JSON.stringify({errors,measures,travel},null,1));
     await ctx.close();
   }

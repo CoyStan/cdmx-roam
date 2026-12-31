@@ -25,7 +25,6 @@ export type ShiftView = {
   taking: boolean;
   photoFailed?: boolean;
   offer?: boolean;
-  assist?: boolean;
   blocked?: boolean;
   favor?: boolean;
   moved?: boolean;
@@ -33,7 +32,6 @@ export type ShiftView = {
   greeting?: "call" | "answer";
   oneBeep?: boolean;
   inSight?: boolean;
-  armed?: boolean;
   recover: boolean;
   clock: number;
 };
@@ -267,7 +265,6 @@ export function createShiftHud(g: Game, act: (action: ShiftAction) => void) {
         arrow.setAttribute("aria-label", next);
       }
       const near = turnIn <= 9 && v.turn !== "straight";
-      turn.classList.toggle("pt-armed", !!v.armed);
       turn.classList.toggle("pt-near", near);
       turn.classList.toggle("pt-distant", turnIn > 45);
       put(distance, near ? v.turn === "back" ? next : text("here") : metres(turnIn));
@@ -284,14 +281,12 @@ export function createShiftHud(g: Game, act: (action: ShiftAction) => void) {
       if (active) put(button.lastElementChild as HTMLElement, text(action === "skip" ? "roam" : action));
     }
     const hintKey = prompt === "gas" || prompt === "left" || prompt === "right" || prompt === "brake" ? prompt : null;
-    put(cue, v.armed && showTurn ? text("lined") : !v.recover && riding && (hintKey === "left" || hintKey === "right")
+    put(cue, !v.recover && riding && (hintKey === "left" || hintKey === "right")
       ? text(hintKey) + (v.street ? " · " + street(v.street) : "") : "");
     show(hint, !v.recover && riding && !!hintKey);
     if (hintKey) {
       put(code, keys[hintKey]);
-      put(help, text(v.assist && hintKey === "left" ? touch ? "tapLeft" : "pressLeft" :
-        v.assist && hintKey === "right" ? touch ? "tapRight" : "pressRight" :
-        touch && hintKey === "gas" ? "gasTouch" : touch && hintKey === "brake" ? "brakeTouch" : hintKey));
+      put(help, text(touch && hintKey === "gas" ? "gasTouch" : touch && hintKey === "brake" ? "brakeTouch" : hintKey));
     }
     show(frame, photo && !v.taking);
     if (photo) put(frameHelp, text(v.photoFailed ? "photoFailed" : touch ? "photo" : "photoKeys"));

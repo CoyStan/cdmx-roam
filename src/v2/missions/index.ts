@@ -267,7 +267,7 @@ export function createMissions(g: Game, nav: Navigator, touring: () => boolean, 
         welcome = false;
         return jump(offer, undefined, offer);
       }
-      if (!offer || Math.abs(g.speed) >= 9 || distance(g.focus, origin(offer)) > 45) return;
+      if (!offer || g.pursuit || g.mode === "drive" && Math.abs(g.speed) >= 1.5 || Math.abs(g.speed) >= 9 || distance(g.focus, origin(offer)) > 45) return;
       if ("startInfo" in offer) {
         if (offer.canStart()) void launch(offer);
         return;
@@ -454,6 +454,10 @@ export function createMissions(g: Game, nav: Navigator, touring: () => boolean, 
   }
 
   function nearby() {
+    if (g.pursuit) { markers.hide(); return; }
+    // Street markers remain visible on a drive-by. Save the full offer
+    // for someone who has actually pulled up or approached on foot.
+    const browsing = g.mode !== "drive" || Math.abs(g.speed) < 1.5;
     if (invitation()) { markers.hide(); return stories[0]; }
     let nearest: Offer | undefined, choice: Offer | undefined;
     let range = 280 ** 2, best = Infinity;
@@ -470,7 +474,7 @@ export function createMissions(g: Game, nav: Navigator, touring: () => boolean, 
       // Keep the balloon pin over the glorieta. At Lola's elbow, make
       // room for her conversation unless the player routed to the chase.
       if (item === stories[0] && g.lolaAtCurb && nav.snapshot.destination?.id !== "story-reforma") continue;
-      if (d2 <= 43 ** 2 && d2 < best && !dismissed.has(item) && Math.abs(g.speed) < 9) {
+      if (browsing && d2 <= 43 ** 2 && d2 < best && !dismissed.has(item) && Math.abs(g.speed) < 9) {
         choice = item;
         best = d2;
       }

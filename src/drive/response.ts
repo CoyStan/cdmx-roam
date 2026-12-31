@@ -11,8 +11,8 @@ export function filterControls(input: Controls, raw: Controls, spec: Spec, speed
   input.brake = Math.min(brake, input.brake + (12 + 9 * agility) * dt);
   input.handbrake = raw.handbrake;
 
-  // A short key press builds lock progressively. Partial stick travel and
-  // guidance can track small adjustments without waiting on a second ramp.
+  // A short key press builds lock progressively. Partial stick travel
+  // keeps small adjustments responsive without waiting on a second ramp.
   const target = Math.max(-1, Math.min(1, raw.steer));
   const unwind = Math.abs(target) < Math.abs(input.steer) || target * input.steer < 0;
   const fast = Math.max(0, Math.min(1, (speed - 15) / 22));

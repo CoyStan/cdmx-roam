@@ -212,21 +212,22 @@ test("Luz takes the same physical route regardless of the gap and stays behind a
   a.dispose(); b.dispose();
 });
 
+function box(state, p, width = 1.76, nose = 2.2, tail = -2.2) {
+  const dx = Math.sin(p.heading), dz = Math.cos(p.heading);
+  return {
+    ...p, state, kind: { width, length: nose-tail, nose, tail }, speed:0, vx:0, vz:0, spinRate:0,
+    reach(x,z) {
+      const f = (x-p.x)*dx + (z-p.z)*dz, r = (z-p.z)*dx - (x-p.x)*dz;
+      return Math.hypot(Math.max(0,Math.abs(r)-width/2),Math.max(0,f-nose,tail-f));
+    },
+  };
+}
+
 test("Luz passes a parallel parked Berlina on Tacuba but stops for its nose across her lane", () => {
   // A left-lane queue puts Luz on the right before the recorded pinch.
   // Keep the last taxi in place to close the escape lane. Use the sedan's
   // actual asymmetric fleet bounds for the body checks, as in Car.reach.
   const road = course(false);
-  function box(state, p, width = 1.76, nose = 2.2, tail = -2.2) {
-    const dx = Math.sin(p.heading), dz = Math.cos(p.heading);
-    return {
-      ...p, state, kind: { width, length: nose-tail, nose, tail }, speed:0, vx:0, vz:0, spinRate:0,
-      reach(x,z) {
-        const f = (x-p.x)*dx + (z-p.z)*dz, r = (z-p.z)*dx - (x-p.x)*dz;
-        return Math.hypot(Math.max(0,Math.abs(r)-width/2),Math.max(0,f-nose,tail-f));
-      },
-    };
-  }
   for (const hz of [15,60]) for (const turn of [0,.4]) {
     const g = game(), luz = createLuz(g,() => false);
     const before = {};
@@ -262,7 +263,7 @@ test("Luz passes a parallel parked Berlina on Tacuba but stops for its nose acro
   }
 });
 
-test("Both itineraries pass the same frames, with clearance on the real tiles and V2 contours", async () => {
+test("Both itineraries pass the same frames, with clearance on the real tiles and V2 contours", async t => {
   const world = new World(), old = globalThis.fetch;
   const tiles = new Set();
   for (const alternate of [false,true]) {
@@ -324,6 +325,30 @@ test("Both itineraries pass the same frames, with clearance on the real tiles an
     luz.dispose();
   }
   assert.ok(Math.abs(times[1] - times[0] - 30) < .5);
+
+  await t.test("Luz waits behind traffic at the Congreso steps and continues down Allende", () => {
+    const road = course(true), stop = {};
+    road.at(1175,1.5,stop);
+    for (const hz of [20,60]) {
+      const taxi = box("ai",stop);
+      g.fleet.cars.add(taxi);
+      const luz = createLuz(g,() => false);
+      luz.choose(true);
+      luz.launch();
+      let queue = 0, waited = false;
+      for (let i = 0; i < 110*hz; i++) {
+        const s = road.project(luz.car);
+        if (s>1285) break;
+        if (s>1160 && ++queue === hz*6) g.fleet.cars.delete(taxi);
+        if (g.fleet.cars.has(taxi) && s>1160 && luz.car.speed<.2) waited = true;
+        g.fleet.pilot(1/hz);
+        if (s>1160 && s<1175) assert.ok(luz.car.y<.06,"Vocho mounted the steps");
+      }
+      assert.ok(waited,"wait for the taxi at "+hz+" Hz");
+      assert.ok(road.project(luz.car)>1285,"stranded at Congreso at "+hz+" Hz");
+      luz.dispose();
+    }
+  });
 });
 
 // Follow the authored lines. Simulate a close pass by moving a car from

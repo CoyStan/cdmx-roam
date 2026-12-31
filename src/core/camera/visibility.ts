@@ -159,7 +159,7 @@ export function createSightline(g: Game) {
       const car = g.mode === "drive" ? g.collider.dynamic.find(d => (d.owner as Car | null)?.state === "player")?.owner as Car | undefined : undefined;
       slot.value = car?.slot ?? -1;
       // A low scooter beside the walker should remain visible after dismount.
-      const walking = g.bikeGuide || g.action?.vehicleId === "moto" ? .55 : .8;
+      const walking = g.missionDrive?.kind === "turno" || g.action?.vehicleId === "moto" ? .55 : .8;
       subject.value.set(f.x - eye.x, f.y - eye.y + (car ? car.kind.height * .55 : 1.12), f.z - eye.z,
         car ? Math.max(1.35, car.kind.width * .8) : g.mode === "walk" ? walking : 0);
       vehicleSpan(span.value, subject.value, g.firstPerson ? undefined : car);

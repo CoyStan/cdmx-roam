@@ -45,7 +45,7 @@ export function installAtajo(g: Game, fleet: Fleet, nav: Navigator, host: Host) 
   hud.append(invite, wait);
 
   let run: Race | undefined, pending = false, ticket = 0;
-  let loan: Car | undefined, loanSeen = false, lastNear = false, offered = 0, quiet = 0;
+  let loan: Car | undefined, loanSeen = false, lastNear = true, offered = 10, quiet = 0;
   let priorLock: Game["lock"];
   let disposed = false;
   let landmarks: ReturnType<typeof import("./landmarks").createLandmarks> | undefined;
@@ -253,6 +253,7 @@ export function installAtajo(g: Game, fleet: Fleet, nav: Navigator, host: Host) 
       quiet -= dt;
       if ((check -= dt) <= 0) { check = .35; park(); }
       const near = Math.hypot(g.focus.x - OPENING.x, g.focus.z - OPENING.z) < 14;
+      // The first visit is for exploring. Only invite on a return to the bakery.
       if (near && !lastNear) offered = 0;
       lastNear = near;
       const bakery = near && g.mode === "walk" && g.speed < 2.5 && offered < 10;
@@ -261,7 +262,7 @@ export function installAtajo(g: Game, fleet: Fleet, nav: Navigator, host: Host) 
         invitation = g.speed > (driving ? 1 : 2.5) || g.vehicle === "deportivo" ||
           nav.snapshot.destination || g.photo || host.busy() ? 0 : Math.max(0, invitation - dt);
       }
-      const show = (bakery || invitation > 0) && quiet <= 0 && !prefs.modal && !prefs.quietRoam &&
+      const show = (bakery || invitation > 0) && !g.pursuit && quiet <= 0 && !prefs.modal && !prefs.quietRoam &&
         !nav.snapshot.destination && canStart();
       if (show && bakery) offered += dt;
       offer(show);

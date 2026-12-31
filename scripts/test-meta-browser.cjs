@@ -125,7 +125,7 @@ async function run(b,url,name,out,seed,openingPath) {
     await p.waitForFunction(({previous,time})=>{
       const {g}=window.__town;
       return !g.paused && g.mode==="walk" && g.time===time && g.lock===previous &&
-        !g.selfPortrait && !g.portraitSpace && !g.photo && !g.taxiGuide &&
+        !g.selfPortrait && !g.portraitSpace && !g.photo && !g.missionDrive &&
         !document.querySelector(".mo-live,.mo-lock,.mo-on,.mo-home,.fr-on") &&
         !["Foto de llegada · retrovisor","Luz · Sonrisa de llegada","Luz · La cubeta de la apuesta"]
           .some(n=>g.scene.getObjectByName(n));

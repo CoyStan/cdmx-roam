@@ -112,11 +112,11 @@ try {
         }
       }
       console.log(JSON.stringify(stats));
-      assert.equal(g.walkers.length,40);
+      assert.equal(g.walkers.length,g.quality.pedestrians);
       assert.equal(stats.hits,0,"entered a building, parked car or fixture");
       assert.equal(stats.snaps,0,"turned more than 12 degrees in one tick");
       assert.equal(stats.off,0,"walked on asphalt without a crossing");
-      assert.ok(stats.on >= (name === "Reforma" || name === "Angel" ? 38 : 40)*1200*.98,"population");
+      assert.ok(stats.on >= g.quality.pedestrians * (name === "Reforma" || name === "Angel" ? .95 : 1)*1200*.98,"population");
       checks += stats.checks; stalled += stats.stuck; overlap += stats.overlap;
       movingTicks += stats.moving; pops += stats.pop;
     }
@@ -139,10 +139,12 @@ try {
   // signal goes red AND the vehicle has gone. Use a fixed-time light phase.
   const { signalPhase } = await load("world/furniture");
   const { refreshLayout } = await load("v2/scenes/contacts");
+  let take;
   const street = {
-    ...g, quality: {...g.quality, pedestrians:2}, chunks:{list:new Map(),onRemove:[]},
+    ...g, on(name,fn) { if (name==="take") take=fn; },
+    quality: {...g.quality, pedestrians:2}, chunks:{list:new Map(),onRemove:[]},
     graph:{edges:[],around:()=>[],nearest:()=>null},
-    collider:{dynamic:[], floor:(x,z)=>z>0 && z<4 ? 0 : .15, resolve:()=>false},
+    collider:{dynamic:[], sweep:()=>1, floor:(x,z)=>z>0 && z<4 ? 0 : .15, resolve:()=>false},
     focus:new Vector3(12,0,-12), heading:0,
   };
   const sim = await createPedestrians(street);
@@ -188,6 +190,27 @@ try {
   }
   assert.ok(a.on && a.z>-13,"resume the same route past the trunk");
   console.log("PASS curb, head-on (closest "+round(separation)+" m), tree");
+
+  // The previous driver must never materialize in a full crowd, on the
+  // roadway or inside a shop. Reuse a spare slot on the boarding side.
+  street.mode="drive";
+  street.focus.set(0,0,2);
+  street.heading=Math.PI/2;
+  walk(a,2,-1,-10); walk(b,-2,-1,-10);
+  take({x:0,z:-1});
+  assert.ok(a.look && b.look && a.kind==="roam" && b.kind==="roam","witnesses should pause");
+  b.on=false;
+  const sweep=street.collider.sweep;
+  street.collider.sweep=()=>.6;
+  take({x:0,z:1});
+  assert(!b.on,"no exit through a wall");
+  street.collider.sweep=sweep;
+  take({x:0,z:1});
+  assert(b.on && b.kind==="stand" && b.still==="wave" && b.z<=0 && b.y>.1);
+  assert.equal(street.walkers.length,2);
+  advance(4);
+  assert.equal(b.role,"wave");
+  console.log("PASS driver on pavement, capped crowd, witnesses and walls");
 } finally {
   Math.random = random;
   await vite.close();

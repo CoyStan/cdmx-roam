@@ -21,7 +21,7 @@ function stopped({ g,fleet,nav }) {
     ].filter(Boolean).join(", ") : "";
     rows.push(car.kind.id+driver+" at "+car.x.toFixed(1)+", "+car.z.toFixed(1)+" "+waits);
   }
-  return Math.round(nav.snapshot.remainingM)+" m left, limit "+g.taxiGuide?.speed+" m/s\n"+rows.join("\n");
+  return Math.round(nav.snapshot.remainingM)+" m left, speed "+g.speed+" m/s\n"+rows.join("\n");
 }
 
 test("Lafragua to "+id+" with traffic at "+hz+" Hz, seed "+seed,async t=>{
@@ -35,8 +35,8 @@ test("Lafragua to "+id+" with traffic at "+hz+" Hz, seed "+seed,async t=>{
     const distance = nav.snapshot.remainingM;
     let held = 0, longest = 0, braking = false, cleared = false;
     let passedCorner = false, crossing = false;
-    // One second to read the route. Thereafter the only inputs are the
-    // accelerator and the brake at the marked cafe, never steering or reset.
+    // After a second to read the route, the test driver supplies the
+    // three control axes. Demand a full stop on arrival. Never reset.
     for (let frame=0; frame<420*hz; frame++) {
       const gap = Math.hypot(g.focus.x-goal.x,g.focus.z-goal.z);
       // The Vera route passes the café on the opposite carriageway first.
@@ -45,7 +45,7 @@ test("Lafragua to "+id+" with traffic at "+hz+" Hz, seed "+seed,async t=>{
       g.input.brake = +braking;
       tick(dt);
       if (process.env.TAXI_TRACE && frame%(hz*5)===0) {
-        t.diagnostic(`${frame/hz} s, ${Math.round(nav.snapshot.remainingM)} m left, ${g.speed.toFixed(1)} m/s, guide ${g.taxiGuide?.speed.toFixed(1)}`);
+        t.diagnostic(`${frame/hz} s, ${Math.round(nav.snapshot.remainingM)} m left, ${g.speed.toFixed(1)} m/s`);
       }
       if (frame===hz) {
         assert.ok([...fleet.cars].some(c=>c.ai && c.speed>0),"live drivers in motion");
@@ -68,7 +68,7 @@ test("Lafragua to "+id+" with traffic at "+hz+" Hz, seed "+seed,async t=>{
       longest = Math.max(held,longest);
       if (held>ride.cycle*hz) assert.fail("No progress over an entire light cycle. "+stopped(ride));
       if (ctx.ride.near && g.speed<1.16) {
-        assert.ok(ctx.ride.guided && ctx.ride.started && ctx.ride.slow);
+        assert.ok(!g.taxiGuide && ctx.ride.started && ctx.ride.slow);
         assert.ok(cleared && ctx.ride.gap<=12);
         assert.ok(Math.cos(g.heading-goal.heading)>.75,"at the passenger's side of the street");
         if (id==="vera") {

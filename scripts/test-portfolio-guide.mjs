@@ -18,14 +18,14 @@ const hooks = registerHooks({
   load(url, context, next) {
     if (url.endsWith("/scripts/region.json"))
       return { format: "module", source: "export default " + readFileSync(new URL(url), "utf8"), shortCircuit: true };
-    if (!url.startsWith(src.href)) return next(url, context);
+    if (!url.startsWith(src.href) && !url.endsWith("/scripts/route-driver.ts")) return next(url, context);
     const file = new URL(url);
     const source = url.endsWith("/core/asset.ts") ? "export const asset = path => path"
       : transformSync(file.pathname, readFileSync(file, "utf8")).code;
     return { format: "module", source, shortCircuit: true };
   },
 });
-const { createRoadGuide } = await load("turno/portfolio/guide");
+const { createTestDriver } = await import("./route-driver.ts");
 const { createCup } = await load("turno/portfolio/atole");
 const { RoadRouter } = await load("core/navigation-router");
 const { loadGraph } = await load("core/graph");
@@ -81,7 +81,7 @@ function run(route, hz) {
   const nav = { status: "active", route };
   const [a,b] = route.points;
   const body = createBody(a.x, a.z, Math.atan2(b.x-a.x, b.z-a.z));
-  const help = createRoadGuide(graph), cup = createCup();
+  const help = createTestDriver(graph), cup = createCup();
   const input = { steer: 0, throttle: 0, brake: 0, handbrake: false };
   const dt = 1/hz;
   let peak = 0, peakAt = 0, cruise = 0, slowest = Infinity;
@@ -114,7 +114,7 @@ const car = (x,z,speed = 0,heading = 0) => ({
   x,z,speed,heading,state:"ai",kind:{ length:4.4,width:1.94,nose:2.2,tail:-2.2 },
 });
 function trafficRide(hz, roads, cars, tick) {
-  const help = createRoadGuide(roads), cup = createCup();
+  const help = createTestDriver(roads), cup = createCup();
   const nav = { status:"active", route:street };
   const body = createBody(roads ? -1.6 : 0, 10, 0);
   body.vz = body.forward = 16.6;
@@ -165,7 +165,7 @@ for (const hz of [20,60]) {
 test("manual steering wins, reverse and off-route headings never trigger a J-turn", () => {
   const route = { points: [{x:0,z:0,distanceM:0}, {x:0,z:60,distanceM:60}, {x:80,z:60,distanceM:140}], distanceM:140 };
   const nav = { status:"active", route, progressM:56, segment:0 };
-  const help = createRoadGuide();
+  const help = createTestDriver();
   const manual = help.update(nav, 0,56,0,8,.75);
   assert.ok(manual && !manual.corner && manual.steer === .75);
   assert.ok(help.update(nav,0,56,0,8,0).steer < 0);
@@ -176,7 +176,7 @@ test("manual steering wins, reverse and off-route headings never trigger a J-tur
 });
 
 test("wait for a car on the shoulder at launch and release when the lane clears", () => {
-  const help = createRoadGuide();
+  const help = createTestDriver();
   const nav = { status:"active", route:street, progressM:10 };
   const vocho = car(0,7,8);
   assert.equal(help.update(nav,-3.2,10,0,.3,0,[vocho]).speed, 0);
@@ -187,7 +187,7 @@ test("wait for a car on the shoulder at launch and release when the lane clears"
 });
 
 test("a one-lane road, player vehicle or ghost cannot trigger an automatic pass", () => {
-  const help = createRoadGuide();
+  const help = createTestDriver();
   const nav = { status:"active", route:street, progressM:10 };
   const blocker = car(0,39);
   assert.equal(help.update(nav,0,10,0,16,0,[blocker]).steer, 0);

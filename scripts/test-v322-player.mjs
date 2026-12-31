@@ -85,16 +85,19 @@ export async function checkPlayer(browser,base,out) {
           await shot("edge");
           const state=await page.evaluate(()=>{
             const {g}=window.__town,limits=g.collider.limits;
-            let escaped=0,turned=0;
+            let escaped=0,turned=0,manual=0;
             for(const s of limits.sides)for(const speed of [1.5,7.2,15,45,85]){
               const car=speed>8,p={x:s.x+s.nx*11,z:s.z+s.nz*11},q={x:s.x-s.nx*5,z:s.z-s.nz*5};
-              if(limits.steer(p,-s.nx*speed,-s.nz*speed,.05,car))turned++;
+              if(car) {
+                const {x,z}=p;
+                if(limits.warnDriver(p,-s.nx*speed,-s.nz*speed)===undefined && p.x===x && p.z===z)manual++;
+              } else if(limits.steer(p,-s.nx*speed,-s.nz*speed,.05))turned++;
               limits.constrain(q,10,p);
               if(!limits.contains(q.x,q.z,9.99))escaped++;
             }
-            return {sides:limits.sides.length,escaped,turned,works:g.scene.getObjectByName("street closure")?.visible??false};
+            return {sides:limits.sides.length,escaped,turned,manual,works:g.scene.getObjectByName("street closure")?.visible??false};
           });
-          return {...state,side,ok:state.works&&!state.escaped&&state.turned===5*state.sides};
+          return {...state,side,ok:state.works&&!state.escaped&&state.turned===2*state.sides&&state.manual===3*state.sides};
         });
         await check("escape",async()=>{
           await go(-2849.9,158.06,-.03);
@@ -125,7 +128,9 @@ export async function checkPlayer(browser,base,out) {
         const card=page.locator(".ridecard").filter({hasText:/Taxi Rosa/i}).first();
         if(phone)await card.tap();else await card.click();
         await page.waitForFunction(()=>__town.g.mode==="drive");await wait(22);
-        const hint=await page.evaluate(()=>document.querySelector(".notice")?.textContent||"");
+        // Pedal labels stay available after the old steering banner is gone.
+        const brakeLabel=await page.locator(".pad.brake span").textContent();
+        assert.equal(await page.locator(".notice.steer-hint").count(),0);
         await shot(phone?"pedals":"drive");
         const input=()=>page.evaluate(()=>{const {input:i}=__town.g;return [i.gas,i.brake,Math.round(i.x*10)]});
         if(!phone){
@@ -145,7 +150,7 @@ export async function checkPlayer(browser,base,out) {
             }
             return samples;
           });
-          return {keys,hint,layout,ok:/brake/i.test(hint)&&JSON.stringify(keys)===JSON.stringify([[1,0,0],[0,1,0],[1,0,0],[0,1,0],[0,0,-10],[0,0,10],[0,0,-10],[0,0,10]])&&
+          return {keys,brakeLabel,layout,ok:/brake/i.test(brakeLabel)&&JSON.stringify(keys)===JSON.stringify([[1,0,0],[0,1,0],[1,0,0],[0,1,0],[0,0,-10],[0,0,10],[0,0,-10],[0,0,10]])&&
             JSON.stringify(layout)===JSON.stringify([[1,0],[0,0],[1,0],[0,0],[0,1],[0,0],[1,0],[0,0],[0,1],[0,0]])};
         }
         const session=await ctx.newCDPSession(page);
@@ -155,10 +160,17 @@ export async function checkPlayer(browser,base,out) {
           if(await page.locator(".hud .radio").isVisible())await page.locator(".hud .radio").tap();
           for(const pedal of ["gas","brake"]){
             const p=await page.locator(".pad."+pedal).boundingBox();assert(p&&p.width>=40);
-            const hold={x:p.x+p.width/2,y:p.y+p.height/2,id:2},left={x:52,y:height*.68,id:1};
-            await fingers("touchStart",left);await fingers("touchMove",{...left,x:100});await fingers("touchStart",{...left,x:100},hold);
+            const stick=await page.locator(".hud > .ghost").boundingBox();
+            assert(stick,"Missing steering pad at "+width+"×"+height);
+            const hold={x:p.x+p.width/2,y:p.y+p.height/2,id:2};
+            const left={x:stick.x+stick.width/2,y:stick.y+stick.height/2,id:1};
+            await fingers("touchStart",left);
+            await fingers("touchMove",{...left,x:left.x+40});
+            await fingers("touchStart",hold);
+            await wait(2);
             const [gas,brake,x]=await input();
-            assert.equal(pedal==="gas"?gas:brake,1);assert(x>0);
+            assert.equal(pedal==="gas"?gas:brake,1);
+            assert(x>0,JSON.stringify({width,height,pedal,left,gas,brake,x}));
             await fingers("touchEnd");assert.deepEqual(await input(),[0,0,0]);
           }
         }
@@ -170,7 +182,7 @@ export async function checkPlayer(browser,base,out) {
           window.dispatchEvent(new PointerEvent("pointerup",{pointerType:"touch",pointerId:44,bubbles:true}));
           return [held,__town.g.input.gas];
         });
-        return {fallback,hint,ok:/freno/i.test(hint)&&fallback[0]===1&&fallback[1]===0};
+        return {fallback,brakeLabel,ok:/freno/i.test(brakeLabel)&&fallback[0]===1&&fallback[1]===0};
       });
     }finally{await ctx.close()}
   }

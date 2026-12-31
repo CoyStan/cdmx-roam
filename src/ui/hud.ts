@@ -25,13 +25,42 @@ const steer = padIcon('<path d="M20 6 10 16l10 10"/>');
 export function createHud(g: Game, a: Actions, root: HTMLElement, controls: ReturnType<typeof createControls>, discoveries: Discoveries) {
   const { bindHold } = controls;
   const lane = hudMessages(root);
-  const hud = el("hud"); root.append(hud); bindHudTaps(hud);
+  const hud = el("hud"); root.append(hud); bindHudTaps(hud, controls.glance);
   // Place badge.
   const colonia = el("", "b"), road = el("", "span");
   const unit = say(el("stamp-unit", "span"), "sellos", "stamps");
   unit.setAttribute("aria-hidden", "true"); // The counter already names the places discovered.
   const badge = el("badge", "div", el("mk", "i"), el("txt", "div",
     el("city", "small", discoveries.counter, unit), el("row", "div", colonia, road)));
+  // During a pursuit, reuse the street sign's space. Keep the controls,
+  // sightline and map free, including on a small portrait screen.
+  const radioCall = el("call", "strong"), instruction = el("response", "span");
+  const dispatch = el("patrol", "div", radioCall, instruction);
+  dispatch.hidden = true;
+  dispatch.setAttribute("role","status");
+  badge.append(dispatch);
+  let pursuit = "", progress = -1;
+  function patrol() {
+    const p = g.pursuit;
+    const phase = p ? p.phase + g.lang : "";
+    if (pursuit !== phase) {
+      pursuit = phase;
+      dispatch.hidden = !p;
+      if (!p) { delete badge.dataset.patrol; return; }
+      badge.dataset.patrol = p.phase;
+      radioCall.textContent = p.phase === "chase" ? tr("¡Patrulla!", "Patrol") :
+        p.phase === "search" ? tr("Te buscan", "Searching") :
+        p.phase === "stopped" ? tr("Solo un aviso", "Just a warning") : tr("Los perdiste", "Got away");
+      instruction.textContent = p.phase === "chase" ? tr("Frena o escapa", "Stop or escape") :
+        p.phase === "search" ? tr("Fuera de vista", "Out of sight") : "";
+    }
+    if (!p) return;
+    const fill = Math.min(50, Math.floor(p.progress * 50));
+    if (progress !== fill) {
+      progress = fill;
+      dispatch.style.setProperty("--progress", String(fill/50));
+    }
+  }
   // Round buttons.
   const time = round("", "Hora del día", "Time of day", () => a.time(), "Shift+T", "time"), sound = round("", "Sonido", "Sound", () => a.sound(), "M");
   const raceSound = round("", "Sonido", "Sound", () => a.sound(), "M", "race-sound");
@@ -88,7 +117,6 @@ export function createHud(g: Game, a: Actions, root: HTMLElement, controls: Retu
   radio.append(dial);
   radio.setAttribute("aria-keyshortcuts", "R");
   let station: string | null = null;
-  let steerHold: number | undefined;
   const radioStatus = () => !prefs.sound
     ? tr("Activa el sonido para escuchar la radio", "Turn on sound to hear the radio")
     : station ?? tr("Radio apagada", "Radio off");
@@ -102,7 +130,6 @@ export function createHud(g: Game, a: Actions, root: HTMLElement, controls: Retu
   g.showStation = label => {
     station = label;
     syncRadio();
-    endSteeringHint();
     lane.enqueue("radio", radioStatus, 2.5);
   };
   onLang(syncRadio); g.on("sound", syncRadio);
@@ -148,7 +175,7 @@ export function createHud(g: Game, a: Actions, root: HTMLElement, controls: Retu
   const syncPhoto = () => { expand(false); root.classList.toggle("shooting", g.photo); if (g.photo && document.pointerLockElement) document.exitPointerLock(); }; g.on("photo", syncPhoto);
 
   let lastColonia = "", lastStreet = "", lastPill = "", lastName = "", lastKmh = -1, lastGear = "", lastArc = -1, lastSiren: boolean | null = null, wait = 0;
-  let moved = false, drove = false, mapped = false, moving = false, elapsed = 0, guided = false;
+  let moved = false, drove = false, mapped = false, moving = false, elapsed = 0;
   let firstStep = true;
   const firstMinute = "cdmx-guide-v3";
   try { mapped = localStorage.getItem(firstMinute) === "done"; } catch { /* Session only. */ }
@@ -168,8 +195,7 @@ export function createHud(g: Game, a: Actions, root: HTMLElement, controls: Retu
     if (!drove && elapsed < 40) return g.action ? "" : finger
       ? tr("Acércate a un auto y toca Subir", "Walk up to a car and tap Get in")
       : tr("Acércate a un auto y pulsa E", "Walk up to a car and press E");
-    // Leave the road clear after the steering cue. The atlas tip can wait
-    // until the rider gets off the bike.
+    // Save the map tip for walking.
     if (g.mode === "drive") return "";
     return finger ? tr("Toca el radar para abrir el mapa", "Tap the radar to open the map")
       : tr("Shift + G para ver el mapa", "Shift + G for the map");
@@ -183,24 +209,12 @@ export function createHud(g: Game, a: Actions, root: HTMLElement, controls: Retu
   function syncMode() {
     root.dataset.mode = g.mode;
     root.classList.toggle("moto-pads", g.mode === "drive" && g.vehicle === "moto");
-    endSteeringHint();
-    if (g.mode !== "drive") { lane.dismiss("radio"); lane.dismiss("pedals"); }
+    if (g.mode !== "drive") lane.dismiss("radio");
     if (g.mode === "title") return;
     hud.classList.add("on");
     expand(false);
-    if (g.mode === "drive" && !drove) {
-      drove = true;
-      lane.enqueue("pedals", () => root.classList.contains("fingers")
-        ? tr("Mantén Gas", "Hold Gas")
-        : tr("W o ↑ para acelerar · S o ↓ para frenar", "W or ↑ to accelerate · S or ↓ to brake"), 7);
-    }
+    if (g.mode === "drive") drove = true;
     lastName = "?";
-  }
-  function endSteeringHint() {
-    if (steerHold === undefined) return;
-    steerHold = undefined;
-    notice.classList.remove("steer-hint");
-    lane.dismiss("pedals");
   }
   g.on("mode", syncMode);
   g.on("vehicle", () => { lastName = "?"; });
@@ -229,33 +243,21 @@ export function createHud(g: Game, a: Actions, root: HTMLElement, controls: Retu
         hud.classList.toggle("moving", active);
       }
       checkMotion(dt);
+      patrol();
       elapsed += dt;
-      // Do not explain the throttle to someone already accelerating.
-      // A separate post-delivery steering cue dismisses on a steering input.
-      if (steerHold === undefined && notice.dataset.kind === "pedals" &&
-          (g.input.gas > 0 || g.input.brake > 0 || g.speed > 1)) lane.dismiss("pedals");
-      if (guided && !g.bikeGuide && g.mode === "drive" && g.vehicle === "moto") {
-        steerHold = 0;
-        notice.classList.add("steer-hint");
-        lane.enqueue("pedals", () => root.classList.contains("fingers")
-          ? tr("Mantén para girar", "Hold to steer")
-          : tr("Mantén A o D para girar", "Hold A or D to steer"), 5);
-      }
-      if (steerHold !== undefined) {
-        steerHold = g.input.x ? steerHold + dt : 0;
-        if (steerHold >= .25 || notice.dataset.kind !== "pedals") endSteeringHint();
-      }
-      // A normal GPS replan on a courier job may release its guide for a
-      // few frames. Only the opening chapter teaches the free-roam controls.
-      guided = !!g.bikeGuide && !root.classList.contains("pf-riding");
       // Cars on the adjacent lane shouldn't flash an invitation over every
       // stride or jump. Release Run to see the nearest door immediately.
       const running = g.mode === "walk" && (g.speed > 5 || g.input.jump);
       const act = g.action, keyAct = !running && g.mode === "walk" && act?.kind === "enter" ? act.name : "";
-      if (keyAct !== lastPill) {
-        lastPill = keyAct;
+      const taken = !!keyAct && !!act?.occupied;
+      const label = taken ? "!" + keyAct : keyAct;
+      if (label !== lastPill) {
+        lastPill = label;
+        pill.classList.toggle("occupied",taken);
         if (pill.hidden === !!keyAct) pill.hidden = !keyAct;
-        pillText.textContent = tr("Subir", act?.vehicleId === "moto" || act?.vehicleId === "ecobici" ? "Get on" : "Get in") + " · " + keyAct;
+        const verb = taken ? tr("Tomar", "Take") :
+          tr("Subir", act?.vehicleId === "moto" || act?.vehicleId === "ecobici" ? "Get on" : "Get in");
+        pillText.textContent = verb + " · " + keyAct;
       }
       lane.tick(dt, keyAct || running ? "" : guide(), !!keyAct);
       dash.classList.toggle("fitted", !!g.instrumentCluster);

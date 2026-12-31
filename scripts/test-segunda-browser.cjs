@@ -127,46 +127,16 @@ async function session(browser,url,out,seed,smoke) {
     await stage("start");
     await wait(720);
     if (again) { await key("v"); await wait(480); }
-    await set("w");
-    let turns=0,reset=0,tap=0,braked=0,handed=false;
-    const start=Date.now();
-    while (Date.now()-start<132000) {
-      const {hint,x,z,v,paused,lost}=await p.evaluate(()=>{
-        const {g}=window.__town,pt=document.querySelector(".pt");
-        return {hint:pt?.dataset.hint,x:g.focus.x,z:g.focus.z,v:g.speed,paused:g.paused,
-          lost:!!pt?.querySelector("[data-action=reset]:not([hidden])")};
-      });
-      const t=Date.now()-start;
-      assert(!paused);
-      if (hint==="deliver") {
-        await set();await wait(280);
-        await key("e");handed=true;break;
-      }
-      if (tap && t-tap>390) {await set("w");tap=0;}
-      if ((hint==="right"||hint==="left") && !tap) {
-        await set("w",hint==="right"?"d":"a");
-        tap=t;
-        turns++;
-      }
-      if (hint==="brake" && !braked && Math.hypot(x-801.9,z-957.18)<v*v/25+10.1) {
-        await set("s");braked=t;
-      }
-      if (braked && v<.45 && t-braked>850) {await set("w");braked=0;}
-      if (lost && t>3000) {
-        log("Returning to delivery route",x+","+z);
-        assert(++reset<=2);
-        await set();await key("z");await wait(850);
-        await set("w");braked=tap=0;
-      }
-      await wait(85);
-    }
-    assert(handed);
+    // Ride using the same real pedals and steering as the standalone test.
+    await require("./turno-pilot.cjs").deliver(p,false,async()=>{},false);
+    await wait(280);
+    await key("e");
     await stage("paid");await key("e");await stage("photo");
     await wait(430);await key("e");await stage("lead");await wait(350);
     const data=await read("cdmx-turno-v1");
     assert(Number.isFinite(data.paid)&&data.paid>=85);
     assert(await p.evaluate(()=>localStorage.getItem("cdmx-turno-foto-v1")?.startsWith("data:image/jpeg;")));
-    log("Luz portrait",JSON.stringify({turns,reset,...data}));
+    log("Luz portrait",JSON.stringify(data));
     await shot("luz-"+data.runs);
     await key(data.runs===1 ? "q" : "z");await free();
     if (data.runs===1) {
@@ -271,6 +241,15 @@ async function session(browser,url,out,seed,smoke) {
       await when(()=>window.__town.g.mode==="drive",3500);
     }
     const here=await d.read();
+    if (label==="bakery") {
+      assert.equal(here.car,"deportivo");
+      assert(await p.evaluate(()=>!window.__town.g.pursuit && !window.__town.g.missionDrive));
+      await p.keyboard.down("x");
+      await when(()=>window.__town.g.input.lookBack,1500);
+      await shot("look-back");
+      await p.keyboard.up("x");
+      await when(()=>!window.__town.g.input.lookBack,1500);
+    }
     await set("w");await wait(1120);await set("w","a");await wait(160);
     await set("w");await wait(740);await set("w","d");await wait(170);
     await set("w");await wait(760);await set("s");await wait(520);await set();

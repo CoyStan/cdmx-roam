@@ -17,7 +17,7 @@ export function createRearView(g: Game) {
     next = 0;
   }
   function update(dt: number) {
-    if (g.vehicle !== "moto" || g.mode !== "drive" || !g.firstPerson || g.photo ||
+    if (g.vehicle !== "moto" || g.mode !== "drive" || !g.firstPerson || g.input.lookBack || g.photo ||
         !g.quality.post || g.quality.reuseShadows) {
       enabled.value = 0;
       next = 0;

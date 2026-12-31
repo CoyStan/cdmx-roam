@@ -31,8 +31,14 @@ export function index(g: Game) {
   indexedGraph = g.graph;
   touching.clear(); group.clear(); right.clear(); clip.clear();
   for (const e of g.graph.edges) for (const n of [e.a, e.b]) (touching.get(n) ?? touching.set(n, []).get(n)!).push(e);
-  // The two halves of a divided avenue meet a street in several nodes a few metres apart: one junction.
-  for (const e of g.graph.edges) if (e.length < 17 && e.a !== e.b && degree(e.a) > 2 && degree(e.b) > 2) group.set(root(e.a), root(e.b));
+  // A median or a short stretch between two wide crossings cannot
+  // store a whole car. Treat it as one crossing so the first vehicle
+  // won't wait at a second light with its rear across the other lanes.
+  for (const e of g.graph.edges) {
+    if (e.length > 38 || e.a === e.b || degree(e.a) <= 2 || degree(e.b) <= 2) continue;
+    if (e.length < 17 || e.cls <= 5 && e.fwd+e.back >= 2 && e.length - trim(e,0) - trim(e,1) < 5)
+      group.set(root(e.a), root(e.b));
+  }
 }
 const group = new Map<number, number>(), root = (n: number): number => { let r = n; while (group.has(r)) { const u = group.get(r)!; if (u === r) break; r = u; } return r; };
 export const junction = root;
@@ -126,7 +132,13 @@ export function follow(g: Game, a: Piece, random: number, stay = false, choose =
     for (const candidate of list) if ((t -= candidate[2]) <= 0) { pick = candidate; break; }
   }
   const [n, dir, , angle] = pick, m = dir > 0 ? n.fwd : n.back;
-  const turn = continues(e, n, m) ? 0 : angle;
+  // At the end of a one-way avenue, several lanes turn together.
+  // Keep their order through the bend instead of sending every driver
+  // to the same outside lane (e.g. Florencia entering the Ángel).
+  const turnsOnly = lanes >= 3 && lanes === m && e.cls <= 2 && n.cls <= 2 &&
+    !(e.fwd && e.back) && !(n.fwd && n.back) &&
+    list.every(option => Math.abs(option[3]) > .6);
+  const turn = turnsOnly || continues(e, n, m) ? 0 : angle;
   const lane = stay ? busLane(n, dir) : turn > 0.6 ? m - 1 : turn < -0.6 ? 0 :
     lanes === m ? a.lane : Math.min(m - 1, Math.round(((a.lane + 0.5) / lanes) * m - 0.5));
   const b = choose(n, dir, Math.max(0, lane));

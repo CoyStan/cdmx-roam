@@ -86,12 +86,6 @@
 .pt-info .pt-cue {
   position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
 }
-.pt-turn.pt-armed {background:var(--pt-gold)!important;color:var(--pt-dark)}
-.pt-armed i {position:relative}
-.pt-armed i::after {
-  content:"";position:absolute;left:-1px;top:-1px;width:10px;height:5px;
-  transform:rotate(-45deg);border-left:3px solid currentColor;border-bottom:3px solid currentColor
-}
 .pt-turn {min-width:0;max-width:260px;padding-inline:16px 19px}
 .pt-turn i {color:var(--pt-mint);width:35px;height:35px;flex:none}
 .pt-turn i svg {stroke-width:4}
@@ -99,7 +93,7 @@
 .pt-turn > div {min-width:0}
 .pt-turn span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .pt-near {background:var(--pt-mint)!important;color:var(--pt-dark)}
-.pt-near i,.pt-armed i {color:inherit}
+.pt-near i {color:inherit}
 @media(min-width:980px) {
   .pt-turn {position:absolute;left:50%;transform:translateX(-50%);top:0}
 }

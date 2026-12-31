@@ -1,17 +1,18 @@
 // The people of the city. Walkers chase a point that runs along the sidewalks of
 // the road graph, others wander over plazas and paths, and some stand: couples
 // talking, tourists with a phone, taqueros with their customers.
+import { HAIL_INTERVAL, HAIL_WAIT } from "../drive/stops";
 import { Vector3 } from "three";
 import { env, detailedStreets } from "../core/env";
 import { signalPhase } from "../world/furniture";
 import { asset } from "../core/asset";
-import type { Chunk, Edge, Game, System } from "../core/types";
+import type { Chunk, Edge, Game, System, Walker } from "../core/types";
 import type { Hero, PropSet } from "../world/landmarks";
 import type { Fleet } from "../drive/fleet";
 import { wetness } from "../sky/wet";
 import { inCentro } from "../world/furniture-place";
 import { Footpaths, type Fixture } from "./footpaths";
-import { playerSiren } from "../drive/traffic";
+import { playerSiren, type Driver } from "../drive/traffic";
 import { prefs } from "../ui/state";
 import { cityCrowd, walkerCount } from "./city-crowd";
 import { Contacts, type Role } from "./crowd";
@@ -20,9 +21,9 @@ import { sample, totalMetres } from "../turno/course";
 import { linear } from "./people";
 
 type Kind = "walk" | "roam" | "stand";
-type Person = {
+type Person = Walker & {
   chore?: "bag" | "dog" | "sweep"; pet?: {x:number;z:number;angle:number;stride:number};
-  on: boolean; kind: Kind; who: number; size: number; x: number; y: number; z: number; heading: number; seen: number; // seen: heading the feet aim at.
+  kind: Kind; who: number; size: number; y: number; heading: number; seen: number; // seen: heading the feet aim at.
   gait: Role; rate: number; pace: number; speed: number; still: Role; role: Role; from: Role; frame: number; old: number; mix: number;
   edge: Edge | null; sense: number; own: number; lat: number; s: number; route: number[]; // carrot
   shelter?: Fixture; signal?: Fixture; startle: number; alertCooldown: number;
@@ -286,6 +287,8 @@ export async function createPedestrians(g: Game, fleet?: Fleet, catalog?: { hero
   }
 
   function leaveStand(p: Person) {
+    // A driver gestures once, even if the pavement is blocked on the first try.
+    if (p.still === "wave") p.still = "arms";
     const counter = p.prop?.kind === "puesto_tacos_lona" ? p.prop : undefined;
     const road = g.graph.nearest(p.x, p.z, 14, usable);
     const side = road && (p.z - road.z)*road.dx - (p.x - road.x)*road.dz > 0 ? 1 : -1;
@@ -294,6 +297,7 @@ export async function createPedestrians(g: Game, fleet?: Fleet, catalog?: { hero
       p.prop = counter; p.stay = 20;
       return;
     }
+    p.hail = undefined;
     p.prop = undefined; p.stay = 1e9; p.chore=undefined;
     p.kind = road ? "walk" : "roam"; p.cx = p.x; p.cz = p.z;
     gait(p);
@@ -308,7 +312,7 @@ export async function createPedestrians(g: Game, fleet?: Fleet, catalog?: { hero
   let hidden = true; // False while filling an empty street: nobody has looked yet.
   function unseen(x: number, z: number) { if (!hidden) return true; const dx = x - eye.x, dz = z - eye.z; return dx * ahead.x + dz * ahead.z < -1; }
   function reset(p: Person, i: number, x: number, z: number, h: number) {
-    p.chore = p.pet = undefined;
+    p.hail = p.chore = p.pet = undefined;
     p.on = true; p.x = p.cx = p.lastX = x; p.z = p.cz = p.lastZ = z;
     p.y = g.collider.floor(x,z,.4); p.heading = p.seen = h;
     p.route.length = 0; p.edge = null; p.prop = p.shelter = p.signal = undefined;
@@ -321,8 +325,8 @@ export async function createPedestrians(g: Game, fleet?: Fleet, catalog?: { hero
     const { x, z } = g.focus, core = inCentro(x, z);
     const avenue = Math.abs(z + x * .5) < 170 && Math.abs(x) < 2200;
     const roma = x > 60 && x < 1500 && z > 480 && z < 1900;
-    const day = core ? 1 : avenue ? .94 : roma ? .84 : .62;
-    const night = core ? .57 : avenue ? .49 : roma ? .34 : .18;
+    const day = core ? 1 : avenue ? .96 : roma ? .92 : .74;
+    const night = core ? .64 : avenue ? .58 : roma ? .62 : .35;
     return Math.round(N * (g.time === "noche" ? night : g.time === "dia" ? day : day * .91));
   }
   const cameraGap = (x: number, z: number) => {
@@ -343,9 +347,40 @@ export async function createPedestrians(g: Game, fleet?: Fleet, catalog?: { hero
     const i = free(); if (i < 0) return -1;
     const p = list[i]; reset(p, i, x, z, h); p.kind = "stand"; p.still = p.role = p.from = role;
     p.prop = prop; p.stay = stay; outfit(p, i, who, flags);
+    const platform = prop?.kind === "metrobus" || prop?.kind === "parabus_reforma";
+    if ((platform || !prop) && (role === "wait" || role === "arms"))
+      p.hail = {bearing:h, age:HAIL_INTERVAL, platform};
     return i;
   }
   const radius2 = (p: {x: number; z: number}) => (p.x-g.focus.x)**2 + (p.z-g.focus.z)**2;
+  // Keep a few of the ordinary waiters on the same side of a clear
+  // stretch as a passing pesero. Test the baked sidewalk itself. A route
+  // with no pavement, or a parked car against the curb, is unsuitable.
+  function waitForPesero() {
+    if (!fleet || g.missionDrive || fleet.pilot) return;
+    let left = Math.ceil(target / 45);
+    for (const car of fleet.cars) {
+      if (!left || !idle.length) break;
+      if (car.kind.id !== "pesero" || car.state !== "ai" || !car.ai) continue;
+      const d = car.ai as Driver, path = d.path[0], e = path.edge;
+      if (!e || !open(e,path.dir) || d.pickup || d.v < 2 || radius2(car)>130**2) continue;
+      const min = Math.max(14, 5 + d.v*d.v/6), max = Math.min(39,path.len-d.s-10);
+      for (let gap = min; gap <= max; gap += 2.5) {
+        path.at(d.s+gap,point);
+        if (radius2(point)>94**2) continue;
+        let found = false;
+        for (let side = 2; side < 5.6; side += .5) {
+          const x = point.x-point.dz*side, z = point.z+point.dx*side;
+          if (!pave(x,z)) continue;
+          if (paths.vehicle(x+point.dz*1.5,z-point.dx*1.5,.75)) break;
+          if (stand(x,z,Math.atan2(point.dz,-point.dx),"wait",pick(others),0,between(22,40)) >= 0) {
+            found=true; left--; break;
+          }
+        }
+        if (found) break;
+      }
+    }
+  }
   function gather() {
     let assigned = 0;
     for (const p of list) if (p.on && p.prop) assigned++;
@@ -369,7 +404,7 @@ export async function createPedestrians(g: Game, fleet?: Fleet, catalog?: { hero
         put(.24,-.39,"sit",0);
         if (random() < .4) put(.24,.39,"sit",0);
       } else if (bus) {
-        for (let k = -1; k <= 1; k++) if (!k || random() < .56)
+        for (let k = -1; k <= 1; k++) if (!k || random() < .82)
           put(s.kind === "metrobus" ? .54 : 1.02,k * 1.02,pick(["look","wait","arms"] as const),between(-.8,.8),between(24,70));
       } else {
         const cook = s.kind === "puesto_tacos_lona" || s.kind === "tacos";
@@ -499,17 +534,54 @@ export async function createPedestrians(g: Game, fleet?: Fleet, catalog?: { hero
     }
   }
 
+  // On arrival the visible side of a plaza may be across a wide
+  // roundabout, beyond the near-side pavement pass. Sample the paving
+  // itself, including paths which don't have an edge on the road graph.
+  function footfall() {
+    const f = g.focus, sx = Math.sin(g.heading), sz = Math.cos(g.heading);
+    const width = Math.min(1.2, Math.tan(g.camera.fov*Math.PI/360)*g.camera.aspect);
+    const limit = Math.min(idle.length, Math.round(Math.sqrt(target)*1.2));
+    const cutoff = idle.length-limit;
+    for (let i = 0; i < limit*9 && idle.length > cutoff; ++i) {
+      const forward = between(11,42), side = between(-.95,.95) * (forward+2) * width;
+      const x = f.x+sx*forward-sz*side, z = f.z+sz*forward+sx*side;
+      if ((x-f.x)**2 + (z-f.z)**2 > 45**2 || !pave(x,z) || !clear(x,z,.54) ||
+          !room(x,z,2) || g.arrivals?.reserved(x,z,.5) || g.collider.sweep(f.x,f.z,x,z,1.45)<.99) continue;
+      const street = g.graph.nearest(x,z,16,usable);
+      if (street) {
+        const { edge:e, dx, dz, along } = street;
+        const across = (z-street.z)*dx - (x-street.x)*dz;
+        const flank = across>0 ? 1 : -1, lat = Math.abs(across);
+        if (open(e,flank) && lat>e.half+.5 && lat<e.half+3.3 && along>3 && along<e.length-3) {
+          if (random()<.14) stand(x,z,Math.atan2(dz*flank,-dx*flank),"wait",pick(others),0,between(14,49));
+          else startWalker(e,along,flank,lat,x,z);
+          continue;
+        }
+      }
+      if (random()<.45 && pose(x,z)) continue;
+      // Start a crossing of a paved square on a clear, continuous path.
+      const h = between(-Math.PI,Math.PI), d = between(5,14);
+      const tx = x+Math.sin(h)*d, tz = z+Math.cos(h)*d;
+      if (!pave(tx,tz) || !clear(tx,tz) || !direct(x,z,tx,tz)) continue;
+      const id = free(), p = list[id];
+      reset(p,id,x,z,h); outfit(p,id,casting());
+      p.kind = "roam"; gait(p); p.role = p.from = p.gait; p.speed = p.pace;
+      p.route.push(tx,tz);
+    }
+  }
+
   // A driver can leave an entire block behind in seconds. Keep some of
   // the same crowd budget on the approaching pavements. After the cut,
   // admit a walker only beyond the far edge of the crowd shader's fade.
   const lookout = { x: 0, z: 0, heading: 0 };
   let placedX = Infinity, placedZ = Infinity;
   const sidewalk = (e: Edge) => usable(e) && !(e.walk & 8) && e.length > 13;
-  function approaching(distance: number, initial: boolean) {
-    const f = g.focus, at = g.bikeGuide?.metres;
+  function approaching(distance: number, initial: boolean, offset = 0) {
+    const f = g.focus, at = g.missionDrive?.metres;
     if (at === undefined) {
-      lookout.x = f.x + Math.sin(g.heading) * distance;
-      lookout.z = f.z + Math.cos(g.heading) * distance;
+      const angle = g.heading + offset;
+      lookout.x = f.x + Math.sin(angle) * distance;
+      lookout.z = f.z + Math.cos(angle) * distance;
     } else {
       // The bend shortens the straight-line distance. Look farther down
       // the next street so the crowd is in place before the camera turns.
@@ -535,7 +607,7 @@ export async function createPedestrians(g: Game, fleet?: Fleet, catalog?: { hero
       const lat = e.half + between(.95,2.12), { x, z } = along(e,s,side,lat);
       if (!initial && ((x-eye.x)**2 + (z-eye.z)**2 < 108**2 || radius2(spot) > 122**2)) continue;
       if (!pave(x,z) || !pave(x+point.dx,z+point.dz) || !pave(x-point.dx,z-point.dz) ||
-          !room(x,z,5) || !clear(x,z,.48) || g.arrivals?.reserved(x,z,.5)) continue;
+          !room(x,z,3.1) || !clear(x,z,.48) || g.arrivals?.reserved(x,z,.5)) continue;
       if (random() < .27 && pose(x,z)) return true;
       startWalker(e,s,side,lat,x,z);
       return true;
@@ -545,14 +617,16 @@ export async function createPedestrians(g: Game, fleet?: Fleet, catalog?: { hero
 
   function replenish(initial: boolean) {
     target = density();
-    const f = g.focus, spacing = Math.max(7, 115 / Math.max(3, target * .44));
-    const driving = g.mode === "drive" && (initial || g.speed > 1 &&
-      (f.x-placedX)**2 + (f.z-placedZ)**2 >= spacing**2);
-    // Recycle only distant people behind the camera, at most one per
-    // approaching pavement sample or two per walking replenishment.
-    let recycle = 0;
-    if (!initial && driving) recycle = 1;
-    else if (!initial && g.mode === "walk" && g.speed >= .5 && closeCount() < goal) recycle = 2;
+    const f = g.focus, spacing = Math.max(4.5, 110 / Math.max(3, target * .42));
+    const advanced = Math.hypot(f.x-placedX,f.z-placedZ);
+    const driving = g.mode === "drive" && (initial || g.speed > 1 && advanced >= spacing);
+    // Feed both sidewalks as a car moves through the city. A sprint can
+    // pass several sampling intervals between crowd updates. Only reuse
+    // slots behind the camera, never people the player can still see.
+    const batch = driving && !initial ? Math.min(g.quality.mobile ? 3 : 5,
+      1 + Math.floor(advanced / spacing)) : 0;
+    let recycle = batch;
+    if (!initial && g.mode === "walk" && g.speed >= .5 && closeCount() < goal) recycle = 2;
     let active = 0; idle.length = 0;
     for (let i = 0; i < N; i++) {
       const p = list[i];
@@ -565,15 +639,24 @@ export async function createPedestrians(g: Game, fleet?: Fleet, catalog?: { hero
     if (active >= target) return;
     idle.length = target - active;
     hidden = !initial;
-    goal = g.quality.mobile ? 7 : 11;
-    if (g.time === "noche") goal = Math.ceil(goal*.43);
+    goal = Math.min(target, Math.round(Math.sqrt(N) * (g.quality.mobile ? 1.48 : 1.57)));
+    if (g.time === "noche") goal = Math.ceil(goal*.66);
     if (driving) {
-      for (let d = initial ? 24 : 114; d <= 118 && idle.length; d += spacing) {
-        if (approaching(d,initial)) { placedX = f.x; placedZ = f.z; }
+      if (initial) {
+        for (let d = 24; d <= 118 && idle.length; d += spacing) approaching(d,true);
+      } else {
+        // Fan out a few samples to the next intersections, before a turn.
+        for (let i = 0; i < batch && idle.length; i++) {
+          const angle = i < 2 ? 0 : (i % 2 ? 1 : -1) * (.14 + random() * .37);
+          approaching(i % 2 ? 118 : 112,false,angle);
+        }
       }
+      placedX = f.x; placedZ = f.z;
     }
+    if (initial) waitForPesero();
     gather();
     if (idle.length && closeCount()<goal) sidewalks(initial);
+    if (initial && idle.length && g.mode !== "drive") footfall();
     if (idle.length) {
       // The focus and loaded paving stay fixed during this batch of attempts.
       const f = g.focus, roads = g.graph.around(f.x, f.z, 105).filter(usable);
@@ -665,6 +748,36 @@ export async function createPedestrians(g: Game, fleet?: Fleet, catalog?: { hero
     return true;
   }
 
+  // When the player takes a stopped car, its driver steps out on the
+  // boarding side, calls after it, then joins the ordinary foot traffic.
+  // Reuse a crowd slot and only show an exit onto connected pavement.
+  g.on("take", (from: { x:number; z:number }) => {
+    const car = g.focus;
+    for (const p of list) {
+      if (p.on && !p.prop && !p.hop && radius2(p)<12**2 && !p.startle) p.look=between(.65,1.5);
+    }
+    const dx=from.x-car.x, dz=from.z-car.z;
+    const side = dx*Math.cos(g.heading)-dz*Math.sin(g.heading) > 0 ? 1 : -1;
+    const sx=side*Math.cos(g.heading), sz=-side*Math.sin(g.heading);
+    let i=list.findIndex(p=>!p.on);
+    if (i<0) i=list.findIndex(p=>!p.prop && radius2(p)>55**2 &&
+      (p.x-eye.x)*ahead.x+(p.z-eye.z)*ahead.z<0);
+    if (i<0) return;
+    for (let step=0; step<=5; step+=.5) {
+      const x=from.x+sx*step, z=from.z+sz*step;
+      if (step && paths.vehicle(x,z,.32)) break;
+      if (!pave(x,z) || !clear(x,z,.4) || g.arrivals?.reserved(x,z,.5) ||
+          g.collider.sweep(from.x,from.z,x,z,1.4)<.99 ||
+          list.some(p=>p.on && (p.x-x)**2+(p.z-z)**2<.82**2)) continue;
+      const p=list[i];
+      reset(p,i,x,z,Math.atan2(car.x-x,car.z-z));
+      outfit(p,i,pick(others));
+      p.kind="stand"; p.still="wave"; p.role=p.from="arms";
+      p.stay=p.look=p.alertCooldown=2.2;
+      break;
+    }
+  });
+
   let held = false, arrival = true, inShift = false;
   g.on("teleport", () => { arrival = true; });
   let lastX = 1e9, lastZ = 1e9, clock = 0, turn = 0;
@@ -678,8 +791,8 @@ export async function createPedestrians(g: Game, fleet?: Fleet, catalog?: { hero
       const travelX = f.x - lastX, travelZ = f.z - lastZ;
       // Orizaba's walking title is on the other carriageway. The initial
       // cut to the bike is close enough that distance alone misses it.
-      const stride = Math.hypot(travelX, travelZ), jump = arrival || stride > 90 || (!!g.bikeGuide && !inShift);
-      inShift = !!g.bikeGuide;
+      const stride = Math.hypot(travelX, travelZ), jump = arrival || stride > 90 || (g.missionDrive?.kind === "turno" && !inShift);
+      inShift = g.missionDrive?.kind === "turno";
       if (jump || (clock -= dt) < 0) {
         clock = .25; arrival = false;
         if (paths.sync()) {
@@ -720,6 +833,8 @@ export async function createPedestrians(g: Game, fleet?: Fleet, catalog?: { hero
         if (p.dodge > 0) p.dodge -= dt; else if (!p.prop && drive && g.speed > 2.5 && away < 34) { const lead = rx * hx + rz * hz, off = rx * -hz + rz * hx; if (lead > -1 && lead < 5 + g.speed * 1.15 && Math.abs(off) < 2.3) { const s = off >= 0 ? 1 : -1; p.dodge = between(.56,.86); p.dx = -hz * s; p.dz = hx * s; } }
         p.alertCooldown = Math.max(0, p.alertCooldown - dt);
         p.startle = p.dodge > 0 ? 0 : Math.max(0, p.startle - dt);
+        const unit = g.pursuit?.unit;
+        if (unit && !p.prop && !p.alertCooldown && (p.x-unit.x)**2+(p.z-unit.z)**2 < 11**2) startle(p);
         if (!p.prop && p.dodge <= 0 && p.alertCooldown === 0 && away < 14 &&
           (horn || (siren && rx * hx + rz * hz > 0 && rx * travelX + rz * travelZ > 0))) startle(p);
         // Predict the crossing before anyone has to stop in a running pose.
@@ -772,8 +887,12 @@ export async function createPedestrians(g: Game, fleet?: Fleet, catalog?: { hero
             ? slowing ? "walk" : p.gait : p.pause ? p.still : "wait");
         }
         else {
-          act(p, p.still);
-          if ((p.stay -= dt) < 0) leaveStand(p);
+          const call = p.hail;
+          if (call && call.age < HAIL_INTERVAL) call.age += dt;
+          if (call && call.age < 1.75) {
+            if (p.role !== "wave") {act(p,"wave"); p.frame=0;}
+          } else act(p,p.still);
+          if ((p.stay -= dt) < 0 && (!call || call.age > HAIL_WAIT)) leaveStand(p);
         }
         // Keep strides locked to travelled distance. Give the ordinary
         // walk a smaller range of paces and soften abrupt changes of aim.
@@ -850,7 +969,8 @@ export async function createPedestrians(g: Game, fleet?: Fleet, catalog?: { hero
         const moved = Math.hypot(p.x - ox, p.z - oz) / dt;
         p.speed += (moved - p.speed) * speedEase;
         if (!pivot && live && moved > .12) p.seen = Math.atan2(p.vx, p.vz);
-        const facing = p.look ? Math.atan2(-rx,-rz) : p.seen;
+        const facing = p.hail && p.hail.age < 2.2 ? p.hail.bearing :
+          p.look ? Math.atan2(-rx,-rz) : p.seen;
         const yaw = wrap(facing-p.heading) * (reacting ? turnEase : ease);
         const limit = (reacting ? 5 : natural ? 2.78 : 3.4)*dt;
         p.heading = wrap(p.heading + Math.max(-limit, Math.min(limit, yaw)));

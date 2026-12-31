@@ -73,7 +73,15 @@ export function kerbPose(g: Game, x: number, z: number, lo: number, hi: number, 
     for (let s = 6; s < e.length - 6; s += 1.5) for (const side of [1, -1]) {
       g.graph.at(e, s, p); const o = side * (e.half - half - 0.35), px = p.x - p.dz * o, pz = p.z + p.dx * o, d = Math.hypot(px - x, pz - z);
       if (d < lo || d > hi || taken.some((t) => Math.hypot(t.x - px, t.z - pz) < length + 1.2 || (t.room && Math.abs((t.x - px) * -p.dz + (t.z - pz) * p.dx) < 3 && Math.abs((t.x - px) * p.dx + (t.z - pz) * p.dz) < t.room))) continue;
-      const v = Math.abs(d - prefer) + (e.back === 0 && side < 0 ? 6 : 0); if (v >= score) continue;
+      // Prefer a real parking strip to a running lane. A car stationed
+      // on the exit of a short crossing can back up a whole boulevard.
+      const lanes = e.fwd + e.back;
+      const space = Math.abs(o) - (lanes - 1)*e.lane*.5;
+      const narrow = space < half+1.17;
+      const nearEnd = Math.min(s,e.length-s) < length*.5 + 14;
+      const v = Math.abs(d - prefer) + (e.back === 0 && side < 0 ? 6 : 0) +
+        (narrow && lanes > 1 ? 100 : 0) + (nearEnd && narrow ? 50 : 0);
+      if (v >= score) continue;
       const dir = side > 0 || !e.back ? 1 : -1, on = (f: number, r: number) => g.collider.floor(px + p.dx * f - p.dz * r, pz + p.dz * f + p.dx * r, 0.2) < 0.05, q = length / 2;
       if (!on(q, half) || !on(q, -half) || !on(-q, half) || !on(-q, -half)) continue;
       // The kerb must be right there, and no other street may cross.

@@ -11,7 +11,6 @@ const clamp=(n:number,a:number,b:number)=>Math.min(b,Math.max(a,n));
 
 export type Cue="start"|"gas"|"hush"|"again"|"brake"|"park"|"lost";
 export class Ride {
-  readonly guide={steer:0,speed:9.4,corner:false};
   cue:Cue="start";
   metres=0;
   phase=0;
@@ -31,7 +30,7 @@ export class Ride {
     const stuck=Math.abs(cross)>4.7 || at< -3 || at>endMark+10 || this.stalled>3 ||
       Math.cos(heading-motor.heading)<.5;
     if (stuck) {
-      this.cue="lost";this.missed=true;this.guide.speed=0;this.guide.steer=0;
+      this.cue="lost";this.missed=true;
       return;
     }
     this.metres=at;
@@ -46,15 +45,11 @@ export class Ride {
     } else {
       this.phase=at<=22 ? clamp(at/22,0,1)*.28 :
         at<=48 ? .28+(at-22)/26*.31 : .59+clamp((at-48)/22,0,1)*.145;
+      // Allow a reaction interval and predict a stop at the screen. Hold
+      // the cue through braking so it doesn't keep switching back to Gas.
+      const braking=at>43 && at+speed*(.32+speed/28)>=endMark-3;
       this.cue=at<.6 ? "start" : at<19 ? "gas" : at<38 && speed>2.5 ? "hush" :
-        at<65 ? "again" : "brake";
+        braking || at>=66 || this.cue==="brake" && speed>1.5 ? "brake" : "again";
     }
-    // Keep the last few metres forgiving. Standard body.ts handles
-    // coast, brakes and steering. Leave deliberate countersteering alone.
-    const ahead=clamp(3.3+.34*speed,4.6,9.6);
-    const dx=hx*ahead+hz*cross, dz=hz*ahead-hx*cross;
-    const side=Math.sin(heading)*dz-Math.cos(heading)*dx;
-    this.guide.steer=clamp(2.36*Math.max(5.4,speed)**2*side/(1.4*9.81*Math.max(12,dx*dx+dz*dz)),-.96,.96);
-    this.guide.speed=Math.min(9.4,Math.sqrt(Math.max(0,endMark-at)*9));
   }
 }

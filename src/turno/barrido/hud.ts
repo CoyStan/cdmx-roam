@@ -8,7 +8,7 @@ import "./hud.css";
 export type Stage = "ride" | "ready" | "live" | "review" | "posted";
 export type Action = "go" | "assist" | "again" | "reset" | "leave" | "race" | "book";
 export type Frame = {
-  stage: Stage; beat: number; near: boolean; guided: boolean; distance: number;
+  stage: Stage; beat: number; near: boolean; distance: number;
   stuck: boolean; slow: boolean; loading: boolean; alert: "early"|"late"|"blocked"|"empty"|"failed"|"retry"|"";
   grade: Take; mode: Mode; locked: boolean; target: boolean; shooting: boolean;
   negative?: string; added: number; temporary: boolean; unpaid?: boolean;
@@ -56,7 +56,7 @@ export function createSweepHud(g:Game, act:(key:Action)=>void) {
     const { stage,grade,mode }=v;
     const ride=stage==="ride",live=stage==="live",ready=stage==="ready",review=stage==="review",posted=stage==="posted";
     const miss=grade==="miss",fixed=mode==="fixed",sharp=grade==="sharp",free=mode==="free";
-    const tracked=ride?v.guided:mode==="track";
+    const tracked=mode==="track";
     if (last!==stage) {
       last=stage;
       root.dataset.stage=stage;
@@ -66,8 +66,6 @@ export function createSweepHud(g:Game, act:(key:Action)=>void) {
     if (root.dataset.lens!==mode) root.dataset.lens=mode;
     const value=String(v.beat);
     if (root.dataset.beat!==value) root.dataset.beat=value;
-    const guide=v.guided?"on":"off";
-    if (root.dataset.guide!==guide) root.dataset.guide=guide;
     const marker=v.locked?"lock":v.target?"car":"search";
     if (lens.dataset.seen!==marker) lens.dataset.seen=marker;
     show(header,ride || posted || ready);
@@ -78,7 +76,7 @@ export function createSweepHud(g:Game, act:(key:Action)=>void) {
     show(reset,ride && v.stuck && !v.near);
     show(leave,posted || review || ready);
     show(race,posted);
-    show(assist,!v.loading && (ride || (live || ready) && !fixed));
+    show(assist,!v.loading && (live || ready) && !fixed);
     show(shot,review);
     show(save,(posted || review && !miss) && !!v.negative);
     if (oldImage!==v.negative) {
@@ -99,7 +97,6 @@ export function createSweepHud(g:Game, act:(key:Action)=>void) {
       put(nameplate,v.loading?t("Álvaro Obregón","Álvaro Obregón"):t("Café de Vera","Vera’s café"));
       put(side,v.loading?t("Volviendo a Roma…","Returning to Roma…"):
         (v.near?t("Camellón","Median"):metres(v.distance))+" · "+sweepTitle(g.lang==="en"));
-      label(assist,t("Guía","Guide"));
       label(reset,t("Retomar ruta","Back on route"));
       label(go,v.slow?t("Sacar cámara","Get camera"):t("Frena","Brake"));
       if (v.alert==="early") notice=t("Luz  ·  Adelántate por Álvaro Obregón. Todo derecho.","Luz  ·  Get ahead of me. Straight down Álvaro Obregón.");

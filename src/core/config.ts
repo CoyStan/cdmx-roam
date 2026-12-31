@@ -26,14 +26,14 @@ export function pickQuality(): Quality {
   const dpr = (typeof devicePixelRatio !== "undefined" && devicePixelRatio) || 1;
   const t = mobile
     ? {
-        low: { pixelRatio: Math.min(dpr, 1), shadowSize: 1024, shadowRadius: 65, chunkRadius: 600, propRadius: 110, facadeSize: 512, traffic: 24, pedestrians: 28, post: false, ao: false, maxChunks: 12, maxLandmarks: 48, maxV2Landmarks: 4 },
-        medium: { pixelRatio: Math.min(dpr, 1.15), shadowSize: 1024, shadowRadius: 85, chunkRadius: 750, propRadius: 150, facadeSize: 512, traffic: 36, pedestrians: 44, post: false, ao: false, maxChunks: 16, maxLandmarks: 64, maxV2Landmarks: 6 },
-        high: { pixelRatio: Math.min(dpr, 1.25), shadowSize: 1024, shadowRadius: 100, chunkRadius: 950, propRadius: 200, facadeSize: 512, traffic: 48, pedestrians: 60, post: true, ao: false, maxChunks: 20, maxLandmarks: 80, maxV2Landmarks: 8 },
+        low: { pixelRatio: Math.min(dpr, 1), shadowSize: 1024, shadowRadius: 65, chunkRadius: 600, propRadius: 110, facadeSize: 512, traffic: 42, pedestrians: 48, post: false, ao: false, maxChunks: 12, maxLandmarks: 48, maxV2Landmarks: 4 },
+        medium: { pixelRatio: Math.min(dpr, 1.15), shadowSize: 1024, shadowRadius: 85, chunkRadius: 750, propRadius: 150, facadeSize: 512, traffic: 60, pedestrians: 68, post: false, ao: false, maxChunks: 16, maxLandmarks: 64, maxV2Landmarks: 6 },
+        high: { pixelRatio: Math.min(dpr, 1.25), shadowSize: 1024, shadowRadius: 100, chunkRadius: 950, propRadius: 200, facadeSize: 512, traffic: 78, pedestrians: 88, post: true, ao: false, maxChunks: 20, maxLandmarks: 80, maxV2Landmarks: 8 },
       }[tier]
     : {
-        low: { pixelRatio: Math.min(dpr, 1), shadowSize: 1024, shadowRadius: 70, chunkRadius: 850, propRadius: 130, facadeSize: 512, traffic: 34, pedestrians: 36, post: false, ao: false },
-        medium: { pixelRatio: Math.min(dpr, 1.35), shadowSize: 1536, shadowRadius: 95, chunkRadius: 1450, propRadius: 190, facadeSize: 512, traffic: 50, pedestrians: 64, post: true, ao: false },
-        high: { pixelRatio: Math.min(dpr, 1.5), shadowSize: 2048, shadowRadius: 120, chunkRadius: 2100, propRadius: 280, facadeSize: 1024, traffic: 66, pedestrians: 92, post: true, ao: true },
+        low: { pixelRatio: Math.min(dpr, 1), shadowSize: 1024, shadowRadius: 70, chunkRadius: 850, propRadius: 130, facadeSize: 512, traffic: 58, pedestrians: 68, post: false, ao: false },
+        medium: { pixelRatio: Math.min(dpr, 1.35), shadowSize: 1536, shadowRadius: 95, chunkRadius: 1450, propRadius: 190, facadeSize: 512, traffic: 84, pedestrians: 108, post: true, ao: false },
+        high: { pixelRatio: Math.min(dpr, 1.5), shadowSize: 2048, shadowRadius: 120, chunkRadius: 2100, propRadius: 280, facadeSize: 1024, traffic: 112, pedestrians: 152, post: true, ao: true },
       }[tier];
   return { tier, mobile, ...t };
 }

@@ -153,7 +153,7 @@ async function run(browser,url,name,out,seed) {
   async function free() {
     await p.waitForFunction(lock=>{
       const {g}=window.__town;
-      return g.lock===lock&&!g.paused&&!g.photo&&!g.taxiGuide&&!g.portraitSpace&&!g.audienceSpace&&
+      return g.lock===lock&&!g.paused&&!g.photo&&!g.missionDrive&&!g.portraitSpace&&!g.audienceSpace&&
         !g.collider.dynamic.some(d=>d.owner?.tag==="foto-roma")&&g.canRecover?.()&&
         !document.querySelector(".mo-live,.rm-slip,.vm-cab,.mo-on,.mo-lock");
     },lock);

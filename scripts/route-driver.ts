@@ -1,10 +1,13 @@
-import type { NavigationSnapshot, Point, RoadRoute } from "../../core/navigation";
-import type { Graph } from "../../core/types";
-import { clamp } from "../../drive/body";
-import { vehicleOf } from "../../drive/catalog";
-import type { Car } from "../../drive/fleet";
-import type { Driver } from "../../drive/traffic";
-import { laneOffset } from "../../drive/place";
+// Offline fixture for repeatable collision and trip tests, never imported
+// from src. Returns the intentions of the test rider, applied by the test
+// harness through the same three input axes as an ordinary gamepad.
+import type { NavigationSnapshot, Point, RoadRoute } from "../src/core/navigation.ts";
+import type { Graph } from "../src/core/types.ts";
+import { clamp } from "../src/drive/body.ts";
+import { vehicleOf } from "../src/drive/catalog.ts";
+import type { Car } from "../src/drive/fleet.ts";
+import type { Driver } from "../src/drive/traffic.ts";
+import { laneOffset } from "../src/drive/place.ts";
 
 const CRUISE = 16.5;
 const GRIP = 1.4 * 9.81; // Lateral limit of the delivery bike in drive/body.
@@ -110,7 +113,7 @@ function watchTraffic(taxi: boolean) {
     const index = Math.floor(at), s = at*step;
     count = 0;
     for (const car of cars) {
-      if (car.state === "player" || car.ghost || (x-car.x)**2+(z-car.z)**2 > 49*49) continue;
+      if (car.state === "player" || car.stored || car.ghost || (x-car.x)**2+(z-car.z)**2 > 49*49) continue;
       const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
       const centre = (car.kind.nose+car.kind.tail)*.5;
       const cx = car.x+centre*fx, cz = car.z+centre*fz;
@@ -203,14 +206,18 @@ function watchTraffic(taxi: boolean) {
       if (c.along <= 0 || gap > 41) continue;
       const side = c.side-shift(s+Math.max(0,gap));
       const clearAt = c.width+margin;
+      // A diagonal crossing can look almost parallel until both cars
+      // arrive at the same point. Predict their relative closing time.
+      const oncoming = Math.max(0,-c.speed);
+      const arrival = clamp(c.along/Math.max(4,speed+oncoming), .1, 2);
       if (Math.abs(side) > clearAt) {
-        const arrival = clamp(c.along/Math.max(4,speed), .1, 2);
-        if (Math.abs(c.facing) > .82 || Math.abs(side+c.across*arrival) > clearAt+1.1) continue;
+        if (Math.abs(c.across) < .38 || side*c.across >= 0 ||
+            Math.abs(side+c.across*arrival) > clearAt+.85) continue;
       }
       // Respect both braking distance and a following time gap. The zero
       // target holds a red light. As soon as the queue rolls the cap rises.
       const lead = c.facing > .62 ? Math.max(0,c.speed) : 0;
-      const room = gap-3.5-.48*speed;
+      const room = gap-3.5-.48*speed - oncoming*arrival;
       const cap = Math.min(lead+.96*room, Math.sqrt(lead*lead+10*Math.max(0,room)));
       target = Math.min(target, cap < .35 ? 0 : cap);
     }
@@ -219,7 +226,7 @@ function watchTraffic(taxi: boolean) {
   return { limit, shift, reset };
 }
 
-export function createRoadGuide(graph?: Roads, vehicle: "bike" | "taxi" = "bike") {
+export function createTestDriver(graph?: Roads, vehicle: "bike" | "taxi" = "bike") {
   const taxi = vehicle === "taxi";
   const control = { speed: CRUISE, steer: 0, corner: false };
   const watch = watchTraffic(taxi);

@@ -1,7 +1,7 @@
 // The title stays interactive during city streaming. Both actions share one transition.
 import type { Game } from "../core/types";
 import { asset } from "../core/asset";
-import { avatar } from "../core/config";
+import { avatar, params } from "../core/config";
 import { ICON, calm, el, onLang, say, tr } from "./dom";
 import { prefs, type Actions } from "./state";
 import type { Label } from "./ui";
@@ -20,11 +20,15 @@ export function createTitle(g: Game, a: Actions, root: HTMLElement, arrival: Arr
   const t = el("title"), mark = el("mark"), back = el("back", "img");
   const wide = () => innerWidth / innerHeight > 0.95;
   back.alt = ""; back.decoding = "async"; back.draggable = false; back.fetchPriority = "high";
-  const chapter = arrival === "new" || arrival === "resume";
+  // A fresh install and a suspended order both open into the city. Only
+  // the explicit chapter link gives the order the primary button.
+  const chapter = params.get("turno") === "1" && (arrival === "new" || arrival === "resume");
+  const ticket = chapter && arrival === "new";
   mark.setAttribute("role", "img"); mark.setAttribute("aria-label", "CDMX Roam");
   mark.append(el("", "span", "CDMX"), el("", "span", "ROAM"));
   const pick = () => {
-    const file = avatar === "estudiante"
+    const file = !chapter ? wide() ? "ui/portada.webp" : "ui/portada-v.webp"
+      : avatar === "estudiante"
       ? wide() ? "ui/turno-coleta.webp" : "ui/turno-coleta-v.webp"
       : wide() ? "ui/turno.webp" : "ui/turno-v.webp";
     if (!back.src.endsWith(asset(file))) back.src = asset(file);
@@ -38,18 +42,19 @@ export function createTitle(g: Game, a: Actions, root: HTMLElement, arrival: Arr
   const start = el("start", "button");
   start.type = "button"; start.innerHTML = ICON.play;
   start.setAttribute("aria-keyshortcuts", "Enter");
-  const resume = arrival === "resume" || arrival === "return";
-  if (arrival === "new") {
-    // Make the very first click the decision to take the job. The receipt
-    // is part of the button, so the full paper surface is one target.
+  if (ticket) {
     start.classList.add("ticket");
     start.append(el("order", "span", say(el("", "strong"), "Aceptar pedido", "Take the order"),
       say(el("", "small"), ...ORDER)), el("", "b", "$85"));
   } else {
-    start.append(say(el("", "span"), resume ? "Continuar" : "Jugar", resume ? "Continue" : "Play"));
+    const returning = arrival === "return";
+    start.append(say(el("", "span"),
+      chapter ? "Retomar pedido" : returning ? "Continuar" : "Jugar",
+      chapter ? "Resume order" : returning ? "Continue" : "Play"));
   }
-  const other = say(el("alt-play", "button"), chapter ? "Paseo libre" : "Primer turno", chapter ? "Free roam" : "First shift");
-  other.type = "button"; other.hidden = arrival === "direct";
+  const other = say(el("alt-play", "button"),
+    chapter ? "Paseo libre" : "Retomar primer turno", chapter ? "Free roam" : "Resume first shift");
+  other.type = "button"; other.hidden = !chapter && arrival !== "resume";
   const retry = el("retry", "button"); retry.type = "button"; retry.append(say(el("", "span"), "Reintentar", "Retry"));
   const go = el("go", "div", load, start, other, retry);
   const credit = el("credit", "button"); credit.type = "button";
@@ -77,7 +82,7 @@ export function createTitle(g: Game, a: Actions, root: HTMLElement, arrival: Arr
   const renderLine = () => {
     if (phase === "failed") line.textContent = tr("Sin conexión. No se pudo cargar la ciudad.", "Connection lost. Could not load the city.");
     else if (phase === "retrying") line.textContent = tr(`Reconectando… (${retryAttempt}/${retryTotal})`, `Reconnecting… (${retryAttempt}/${retryTotal})`);
-    else line.textContent = arrival === "new"
+    else line.textContent = ticket
       ? tr(...ORDER) + " · Casa Lamm"
       : tr(...LINES[label]);
   };
@@ -103,7 +108,7 @@ export function createTitle(g: Game, a: Actions, root: HTMLElement, arrival: Arr
   function leave(ride = chapter) {
     if (!done || leaving || prefs.modal) return; leaving = true; prefs.started = true; cleanup();
     t.classList.add("out");
-    // Cut from the cover into the real street. The live rider is already
+    // Cut from the cover into the real street. The player is already
     // in control while the art clears, including on a reduced-motion device.
     a.play(ride);
     setTimeout(release, calm.matches ? 0 : 350);
@@ -117,7 +122,7 @@ export function createTitle(g: Game, a: Actions, root: HTMLElement, arrival: Arr
     element: t,
     progress(f: number, l: Label) {
       if (phase !== "loading") { phase = "loading"; onRetry = null; t.classList.remove("failed"); }
-      if (l !== label) { label = l; if (arrival !== "new") speak(); }
+      if (l !== label) { label = l; if (!ticket) speak(); }
       const p = Math.round(f * 100); if (p === shown) return; shown = p;
       pct.textContent = p + "%"; track.style.setProperty("--p", String(f)); track.setAttribute("aria-valuenow", String(p));
     },

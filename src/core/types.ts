@@ -100,10 +100,17 @@ export interface Collider {
 export interface Input {
   x: number; y: number; // Move axes, -1..1. y > 0 is forward. On foot and at the wheel.
   gas: number; brake: number; handbrake: boolean;
+  lookBack?: boolean;
   run: boolean; jump: boolean;
   lookX: number; lookY: number; // Radians to turn this frame. Consumed (zeroed) by the camera owner.
   zoom: number; // Wheel steps, consumed.
 }
+
+/** A pedestrian waiting at the curb can signal an approaching bus. */
+export type Walker = {
+  on: boolean; x: number; z: number;
+  hail?: { bearing: number; age: number; platform: boolean };
+};
 
 /** Everything a system may need. Created by main.ts before any system. */
 export interface Game {
@@ -125,14 +132,14 @@ export interface Game {
   recover?: () => void;
   lightMode?: (enabled?: boolean) => boolean;
   /** Live pedestrian positions for nearby traffic. */
-  walkers?: readonly { on: boolean; x: number; z: number }[];
+  walkers?: readonly Walker[];
   /** Pedestrian group crossing the street together on a story walk. */
   crossing?: readonly { x: number; z: number }[];
   /** Where the player is (feet or vehicle), its heading and its speed in m/s. */
   focus: Vector3; heading: number; speed: number;
   firstPerson: boolean;
   /** Vehicle within reach or being driven, for the action pill. */
-  action: { kind: "enter" | "exit"; name: string; vehicleId?: string } | null;
+  action: { kind: "enter" | "exit"; name: string; vehicleId?: string; occupied?: boolean } | null;
   vehicle: string | null; // Id of the driven vehicle.
   place: { colonia: string; street: string };
   emit(event: GameEvent, detail?: unknown): void;
@@ -143,6 +150,7 @@ export interface Game {
 export type GameEvent =
   | "time" | "lang" | "mode" | "quality" | "pause" | "photo" | "sheet"
   | "action" // E pressed: enter or leave a vehicle.
+  | "take" // Taking an occupied vehicle on foot. Detail is the boarding position.
   | "vehicle" // detail: id. Asks for another vehicle from the garage while driving, or spawns it next to the walker and gets in.
   | "horn" | "siren" // Toggles.
   | "view" // V: first or third person.

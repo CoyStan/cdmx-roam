@@ -344,7 +344,7 @@ const {Focus}=await load("cine/focus");
 const {motor}=await load("cine/info");
 const near=(value,target,tol=1e-7)=>assert(Math.abs(value-target)<=tol,value+" differs from "+target);
 
-test("The guide follows Serapio Rendón and rescues a rider on either side of the lane",()=>{
+test("Serapio Rendón measures a missed take without commanding the bike",()=>{
   assert.deepEqual(lane(0),motor);
   near(lane(endMark).x,931.72,.15);
   near(lane(endMark).z,-1474.07,.15);
@@ -357,15 +357,11 @@ test("The guide follows Serapio Rendón and rescues a rider on either side of th
     if (Math.abs(side)>4.7 || metres< -3 || metres>endMark+10) {
       assert.equal(ride.cue,"lost");
       assert.equal(ride.missed,true);
-      assert.equal(ride.guide.speed,0);
-      assert.equal(ride.guide.steer,0);
     } else {
       assert.equal(ride.missed,false);
-      if (side) assert(ride.guide.steer*side<0,"steer back towards the centre");
-      else near(ride.guide.steer,0);
-      assert(Math.abs(ride.guide.steer)<=1);
-      assert.equal(ride.guide.corner,false,"always allow the player's own steering");
+      near(ride.metres,metres);
     }
+    assert.equal(ride.guide,undefined);
   }
 });
 
@@ -413,8 +409,8 @@ test("Idling, reversing and repeating the same short coast cannot farm a clean r
   assert(jump.quiet<.4,"only one real timestep can count after a warp");
 });
 
-// Feed the actual scooter body at its fixed physics rate using the same
-// guide, speed limiter and easing as drive/driving.ts. No GPU or traffic.
+// Run the real scooter with a test rider. Only the cue and physical pose
+// are visible to the rider. The scene cannot apply steering or brakes.
 async function rideModel() {
   const {advance,clamp,createBody,STEP}=await load("../drive/body");
   const {EXTRA_DRIVABLE_VEHICLES}=await load("../v2/vehicles/extra_drivable_vehicles");
@@ -426,22 +422,20 @@ async function rideModel() {
     const input={throttle:0,brake:0,steer:0,handbrake:false};
     let rest=0;
     for (let i=0;i<hz*20;i++) {
-      const {metres:d,guide}=ride;
+      const d=ride.metres;
       const coast=mode==="cues"?ride.cue==="hush":mode!=="rush" && d>=22 && d<38;
-      const stop=mode==="cues"?ride.cue==="brake":mode!=="auto" && d>=68;
+      const stop=mode==="cues"?ride.cue==="brake":mode!=="miss" && d>=(mode==="rush"?46:53);
       const throttle=!coast && !stop;
-      let gas=Number(throttle && guide.speed>.01),brake=Number(stop);
-      if (body.forward>0) {
-        const excess=body.forward-guide.speed;
-        gas*=clamp(.1-excess*.55,0,1);
-        if (excess>.3) brake=Math.max(brake,clamp(excess*.28,0,.86));
-      }
+      const gas=Number(throttle),brake=Number(stop);
+      const radius=4+body.forward*.3, ahead=lane(d+radius);
+      const to=Math.atan2(ahead.x-body.x,ahead.z-body.z);
+      const steer=clamp(.172*Math.max(3.2,body.forward)**2*Math.sin(body.heading-to)/radius,-1,1);
       input.throttle+=(gas-input.throttle)*ease(gas>input.throttle?6:14,dt);
       if (gas<.02 && input.throttle<.05) input.throttle=0;
       input.brake+=(brake-input.brake)*ease(brake>input.brake?11:20,dt);
       if (brake<.02 && input.brake<.05) input.brake=0;
-      const unwind=Math.abs(guide.steer)<Math.abs(input.steer) || guide.steer*input.steer<0;
-      input.steer+=(guide.steer-input.steer)*ease(unwind?28:9,dt);
+      const unwind=Math.abs(steer)<Math.abs(input.steer) || steer*input.steer<0;
+      input.steer+=(steer-input.steer)*ease(unwind?28:9,dt);
       rest+=dt;
       while (rest>=STEP) {
         rest-=STEP;
@@ -450,10 +444,15 @@ async function rideModel() {
       ride.step(dt,body.x,body.z,body.heading,body.forward,throttle,stop);
       cues.add(ride.cue);
       assert(ride.phase>=0 && ride.phase<=1);
-      assert(Number.isFinite(ride.guide.steer));
+      assert.equal(ride.guide,undefined);
       if (ride.cue==="lost" || ride.cue==="park") break;
     }
     const context=JSON.stringify({hz,mode,side,angle,d:ride.metres,quiet:ride.quiet,braked:ride.braked,cues:[...cues]});
+    if (mode==="miss") {
+      assert.equal(ride.cue,"lost",context);
+      assert(ride.missed && body.forward>10,context);
+      return {ride,cues:[...cues],context};
+    }
     assert.equal(ride.cue,"park",context);
     assert(ride.metres>=66 && ride.metres<=endMark+3,context);
     assert(Math.abs(offset(body.x,body.z))<.25,context);
@@ -472,9 +471,9 @@ test("A real scooter can earn the clean take from the prompts or timed controls 
   }
 });
 
-test("Skipping the coast or relying on the guide to slow down still reaches the screening",async()=>{
+test("Rushing loses the clean take. Holding gas can overshoot the stop.",async()=>{
   const rideAt=await rideModel();
-  for (const hz of rates) for (const mode of ["rush","auto"]) {
+  for (const hz of rates) for (const mode of ["rush","miss"]) {
     const {ride,context}=rideAt(hz,{mode});
     assert.equal(ride.clean,false,context);
     if (mode==="rush") assert.equal(ride.quiet,0);
@@ -484,14 +483,13 @@ test("Skipping the coast or relying on the guide to slow down still reaches the 
 
 test("Holding the throttle at the arrival mark while waiting to dismount never counts as stuck",async()=>{
   const rideAt=await rideModel();
-  for (const hz of rates) for (const mode of ["auto","manual"]) {
+  for (const hz of rates) for (const mode of ["cues","manual"]) {
     const {ride,context}=rideAt(hz,{mode});
     const clean=ride.clean;
-    // With gas still held, the guide cuts the engine at the end of the lane.
     // Give the rider more than twice the normal stall timeout to find Exit.
     for (let i=0;i<hz*7;i++)
       assert.equal(sample(ride,endMark+.1,{dt:1/hz,speed:0,gas:true}),"park",context);
-    assert.equal(ride.guide.speed,0);
+    assert.equal(ride.guide,undefined);
     assert.equal(ride.clean,clean,context);
     assert.equal(ride.missed,false);
   }

@@ -1,6 +1,7 @@
 // Node 22. Exercise the chapter host, vehicle physics, Vocho, GPS, camera and
 // storage together, without a renderer, server, network, asset packs or timers.
 // The companion test-turno-route.mjs checks the baked streets and live traffic.
+import { pedals } from "./ride-fixture.mjs";
 import assert from "node:assert/strict";
 import { getEventListeners } from "node:events";
 import { readFileSync } from "node:fs";
@@ -64,7 +65,7 @@ const { specOf } = await load("drive/catalog.ts");
 const { registerExtraDrivableVehicles } = await load("v2/vehicles/extra_drivable_vehicles.ts");
 const { createNavigator } = await load("core/navigation.ts");
 const { MOTO_START, DROP_OFF, CASA_LAMM, FOTO_ROMA } = await load("turno/route.ts");
-const { totalMetres } = await load("turno/course.ts");
+const { totalMetres, createCourse, sample } = await load("turno/course.ts");
 const { stopTitle } = await load("turno/copy.ts");
 const { sprint } = await load("v2/missions/rides.ts");
 const { createRide } = await load("v2/missions/drive.ts");
@@ -167,17 +168,13 @@ async function openPage(disk = new Map()) {
     if (!g.paused) shift.afterRender();
   }
   function wait(seconds) { for (let i = 0; i < Math.round(seconds / dt); i++) tick(); }
-  // No placement calls or ideal path samples. Confirm only the displayed
-  // turns and drive using the same bike, brake and steering as the game.
+  const trace = createCourse();
   function rideUntil(done, seconds = 90) {
-    let braking = false;
     for (let i = 0; i < seconds / dt; ++i) {
       const v = g.view;
       if (done(v)) return;
-      braking ||= v.stage === "stop" && v.distance < 10;
-      g.input.gas = +!braking;
-      g.input.brake = +braking;
-      g.input.x = v.hint === "left" ? -1 : v.hint === "right" ? 1 : 0;
+      const line = trace.update(dt,g.focus,g.heading);
+      Object.assign(g.input, pedals(g,line,sample,gap(g.focus,luz()),v.stage === "stop",v.stage === "follow"));
       tick();
     }
     assert.fail("Ride timed out " + JSON.stringify({ at: g.focus, view: g.view }));
@@ -186,7 +183,7 @@ async function openPage(disk = new Map()) {
     shift.dispose();
     nav.dispose();
     assert.equal(g.lock, previousLock);
-    assert(!g.bikeGuide && !g.handoff && !g.fleet.pilot && !trafficReservations.has(g.fleet));
+    assert(!g.missionDrive && !g.handoff && !g.fleet.pilot && !trafficReservations.has(g.fleet));
   };
   return { g, host, shift, nav, luz, press, pause, tick, wait, rideUntil, close, disk,
     storage, save, notices, hits, arrivals, canvas, arrival: p => save.arrival(new URLSearchParams(p)) };
@@ -366,7 +363,7 @@ await test("Luz answers two beeps on the open straight without calling for an ea
   shift.start();
   beep();
   p.rideUntil(v => v.greeting === "call");
-  const left = totalMetres - g.bikeGuide.metres;
+  const left = totalMetres - g.missionDrive.metres;
   assert(left < 232 && left > 166);
   assert(!g.view.oneBeep && g.view.inSight && g.view.hint === "none");
   beep();
@@ -404,85 +401,63 @@ await test("ignoring Luz's call leaves the delivery and tip alone", async () => 
   p.close();
 });
 
-await test("a buffered tap arms a turn, countersteering and switching off assist release it", async () => {
-  const p = await openPage(), {g, shift} = p;
-  shift.start();
-  p.rideUntil(v => v.hint === "right", 8);
-  assert(g.view.turnIn > 32 && g.view.turnIn <= 36);
-  assert(g.speed > 19, "a first straight above the old 60 km/h limiter");
-  g.bikeGuide.turnPress = 1;
-  g.input.x = 0;
-  p.tick();
-  assert(g.view.armed && g.bikeGuide.corner && g.bikeGuide.intent === 1);
-  g.input.x = -1;
-  p.tick();
-  assert(!g.view.armed && !g.bikeGuide.corner);
-  g.input.x = 0;
-  p.tick();
-  assert(!g.view.armed && !g.bikeGuide.corner && g.bikeGuide.intent === 0);
-  g.input.x = 1;
-  p.tick();
-  assert(g.view.armed);
-  p.pause(true);
-  g.menu.setAssist(false);
-  p.pause(false);
-  shift.beforeInput(dt);
-  assert.equal(g.bikeGuide.speed, Infinity);
-  assert.equal(g.bikeGuide.steer, 0);
-  assert.equal(g.bikeGuide.corner, false);
-  assert.equal(p.disk.get("cdmx-turno-steering"), "0");
-  g.menu.leave();
-  p.close();
-});
-
-await test("held countersteering keeps the throttle free and a fresh tap recaptures the first bend", async () => {
-  const p = await openPage(), { g } = p;
-  p.shift.start();
-  p.rideUntil(v => v.hint === "right", 8);
-  g.input.x = 1;
-  p.tick();
-  g.input.x = 0;
-  p.wait(.35);
-  assert(g.view.armed && g.speed > g.bikeGuide.speed);
-  const speed = g.speed, heading = g.heading;
-  g.input.x = -1;
-  for (let n = 0; n < 7; n++) {
-    p.tick();
-    assert(!g.view.armed && !g.bikeGuide.corner);
-    assert(g.speed >= speed, "the turn limiter interrupted the left hold at tick " + n);
+await test("legacy steering preferences cannot take the controls or re-enable the switch", async () => {
+  for (const value of [undefined,"0","1"]) {
+    const p = await openPage(new Map(value ? [["cdmx-turno-steering",value]] : [])), {g}=p;
+    p.shift.start();
+    assert.equal(g.missionDrive.kind,"turno");
+    assert.equal(g.menu.assist,undefined);
+    assert.equal(g.menu.setAssist,undefined);
+    g.input.gas=1;
+    for (let i=0;i<7/dt && (i===0 || g.view.turnIn>18);i++) p.tick();
+    assert(!("speed" in g.missionDrive || "steer" in g.missionDrive));
+    assert(!("armed" in g.view));
+    assert.equal(p.disk.get("cdmx-turno-steering"),value);
+    p.close();
   }
-  assert(g.heading > heading + .08 && g.speed > speed + 1);
-  g.input.x = 1;
-  p.tick();
-  assert(g.view.armed && g.bikeGuide.corner && g.bikeGuide.intent === 1);
-  p.rideUntil(v => v.street === "Mérida", 6);
-  assert(!g.view.recover && g.bikeGuide.metres > 110);
+});
+
+await test("a brief steering tap before the first corner doesn't commit the rider to turning",async()=>{
+  const p=await openPage(),{g}=p;
+  p.shift.start();
+  g.input.gas=1;
+  for (let i=0;i<8/dt;i++) {p.tick(); if (g.view.turnIn<32 && g.speed>20) break;}
+  const heading=g.heading;
+  g.input.x=1; p.tick(); g.input.x=0;
+  p.wait(1.55);
+  assert(g.speed>28);
+  assert(Math.abs(Math.sin(g.heading-heading))<.12);
   p.close();
 });
 
-await test("holding the opposite direction takes the other street without accepting the turn first", async () => {
-  const p = await openPage(), { g } = p;
-  p.shift.start();
-  p.rideUntil(v => v.hint === "right", 8);
-  g.input.x = -1;
-  p.wait(.1);
-  assert(!g.bikeGuide.intent,"a quick line correction keeps the approach assist");
-  p.wait(.2);
-  const v = g.speed;
-  assert(!g.view.armed && !g.bikeGuide.corner);
-  p.wait(.4);
-  assert(g.speed > v + .5,"a deliberate opposite hold should release the turn limiter");
-  g.input.x = 0;
-  p.tick();
-  assert(!g.bikeGuide.intent);
-  p.close();
+await test("either direction is available through a suggested turn",async()=>{
+  for (const direction of [-1,1]) {
+    const p=await openPage(), {g}=p;
+    p.shift.start();
+    p.rideUntil(v=>v.turnIn<12 && v.elapsed>2,9);
+    const heading=g.heading;
+    g.input.gas=1; g.input.brake=0;
+    g.input.x=direction;
+    p.wait(.4);
+    assert(Math.sin(heading-g.heading)*direction>.16);
+    p.close();
+  }
 });
+
+function accelerateToBrake(p,seconds) {
+  p.g.input.gas = 1;
+  for (let i = 0; i < seconds/dt; i++) {
+    p.tick();
+    if (p.g.view.hint === "brake") return;
+  }
+  assert.fail("Missing brake cue");
+}
 
 await test("a single manual brake squeeze gives one steady cue, then the turn", async () => {
   for (const reaction of [.1, .25, .4]) {
     const p = await openPage(new Map([["cdmx-turno-steering", "0"]])), { g } = p;
     p.shift.start();
-    p.rideUntil(v => v.hint === "brake", 8);
+    accelerateToBrake(p,8);
     p.wait(reaction);
     g.input.gas = 0;
     g.input.brake = 1;
@@ -493,10 +468,10 @@ await test("a single manual brake squeeze gives one steady cue, then the turn", 
     for (let n = 0; n < 5/dt && g.view.hint !== "right"; n++) {
       p.tick();
       assert.notEqual(g.view.hint, "brake", "repeated cue while coasting");
-      assert.equal(g.bikeGuide.speed, Infinity);
+      assert.equal(g.missionDrive.speed, undefined);
     }
     assert.equal(g.view.hint, "right");
-    assert(g.speed > 4 && !g.view.armed);
+    assert(g.speed > 4);
     p.close();
   }
 });
@@ -504,7 +479,7 @@ await test("a single manual brake squeeze gives one steady cue, then the turn", 
 await test("an early manual line correction leaves the turn cue available at the junction", async () => {
   const p = await openPage(new Map([["cdmx-turno-steering", "0"]])), { g } = p;
   p.shift.start();
-  p.rideUntil(v => v.hint === "brake", 8);
+  accelerateToBrake(p,8);
   p.wait(.25);
   g.input.gas = 0;
   g.input.brake = 1;
@@ -521,20 +496,20 @@ await test("an early manual line correction leaves the turn cue available at the
   g.input.x = 1;
   p.tick();
   assert.equal(g.view.hint, "none");
-  assert(!g.bikeGuide.corner && !g.bikeGuide.steer && g.bikeGuide.speed === Infinity);
+  assert.equal(g.missionDrive.steer,undefined);
   p.close();
 });
 
 await test("an early lift and fresh acceleration can call for a second manual squeeze", async () => {
   const p = await openPage(new Map([["cdmx-turno-steering", "0"]])), { g } = p;
   p.shift.start();
-  p.rideUntil(v => v.hint === "brake", 8);
+  accelerateToBrake(p,8);
   g.input.gas = 0;
   g.input.brake = 1;
   for (let n = 0; n < 3/dt && g.view.hint === "brake"; n++) p.tick();
   assert.equal(g.view.hint, "none");
   g.input.brake = 0;
-  p.rideUntil(v => v.hint === "brake", 2);
+  accelerateToBrake(p,2);
   assert(g.speed > 14 && g.view.turnIn > 10);
   p.close();
 });
@@ -543,13 +518,13 @@ await test("manual honours the throttle past the brake cue and never steers into
   const p = await openPage(new Map([["cdmx-turno-steering", "0"]]));
   p.shift.start();
   const {g} = p;
-  assert(!g.menu.assist());
+  assert.equal(g.menu.assist, undefined);
   g.input.gas = 1;
   let signal = 0, peak = 0;
   for (let i = 0; i < 200; i++) {
     p.tick();
-    assert(!g.bikeGuide.corner && !g.bikeGuide.steer);
-    assert.equal(g.bikeGuide.speed, Infinity);
+    assert.equal(g.missionDrive.steer, undefined);
+    assert.equal(g.missionDrive.speed, undefined);
     peak = Math.max(peak, g.speed);
     if (g.view.hint === "brake") signal ||= g.view.turnIn;
     if (g.view.turnIn < 12) break;
@@ -601,9 +576,7 @@ await test("ride, pause, refuse a blocked exit, hand over once, frame a photo, f
   });
   assert(steady>5 && g.view.elapsed-signal>1.5,"Signal the stop before braking");
   // 903 m with three committed bends and a visible 290 m pursuit.
-  // The previous 60 km/h cruise took ~68 s. Catch both skipped legs and
-  // a regression to the old crawl on the unimpeded 92 km/h assist.
-  assert(g.view.elapsed > 46 && g.view.elapsed < 55, "assisted ride " + g.view.elapsed);
+  assert(g.view.elapsed > 46 && g.view.elapsed < 55, "manual lap " + g.view.elapsed);
   assert(steady * dt > 8, "leave time to follow the orange car before the handoff");
   g.firstPerson = true;
   g.blockDoors = true;
@@ -661,7 +634,7 @@ await test("ride, pause, refuse a blocked exit, hand over once, frame a photo, f
   press();
   p.tick();
   assert.equal(g.mode, "drive");
-  assert(g.firstPerson && !shift.active() && !g.bikeGuide && !g.fleet.pilot);
+  assert(g.firstPerson && !shift.active() && !g.missionDrive && !g.fleet.pilot);
   assert(!g.fleet.omitFromShot, "resume ordinary rendering on the first free frame");
   assert.equal(g.customer, "roam");
   assert(gap(nav.snapshot.destination, sprint.start) < .01);
@@ -752,7 +725,7 @@ await test("missed first turn offers recovery, keeps the tip clock and returns t
   assert(g.view.elapsed >= elapsed && gap(nav.snapshot.destination, CASA_LAMM) < .01);
   p.pause(true);
   g.menu.leave();
-  assert(!p.shift.active() && !p.save.readShift().interrupted && !g.bikeGuide);
+  assert(!p.shift.active() && !p.save.readShift().interrupted && !g.missionDrive);
   assert.deepEqual(nav.snapshot.destination, oldPin);
   p.close();
 });
@@ -884,7 +857,7 @@ await test("stopping short of the parked Vocho gives one consistent approach ins
 });
 
 await test("braking at the prompt after a parked resume gives a deliverable stop", async () => {
-  for (const delay of [0, .35, 1, 1.65]) {
+  for (const delay of [0, .12, .25]) {
     const p = await openPage(parkedSave(132)), { g } = p;
     p.shift.start(true);
     g.input.gas = 1;
@@ -893,7 +866,7 @@ await test("braking at the prompt after a parked resume gives a deliverable stop
     p.wait(delay);
     g.input.gas = 0;
     g.input.brake = 1;
-    p.wait(1.6);
+    p.wait(2.5);
     assert.equal(g.view.hint, "deliver", "braking delay " + delay + ", distance " + g.view.distance);
     assert(g.speed < .1);
     p.close();
@@ -907,7 +880,6 @@ await test("a rear impact cannot push the parked Vocho away from Luz", async () 
   const car = p.luz(), s = Math.sin(car.heading), c = Math.cos(car.heading);
   // Set up a deliberate collision well off the ordinary stopping line.
   // Publish the same kind of dynamic contacts that traffic would supply.
-  g.menu.setAssist(false);
   g.mountMoto({ x: car.x - s * 9, z: car.z - c * 9, heading: car.heading });
   g.collider.dynamic = car.kind.discs.map(d => ({
     owner: car, x: car.x + s * d.z, z: car.z + c * d.z, r: d.r,

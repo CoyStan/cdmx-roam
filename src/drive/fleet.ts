@@ -3,9 +3,11 @@
 // are animated in the vertex shader from a small data texture, seven texels each.
 import { BatchedMesh, BufferAttribute, BufferGeometry, Color, DataTexture, FloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NearestFilter, NoColorSpace, RGBAFormat, SRGBColorSpace, TextureLoader, Vector2, type Material, type Texture } from "three";
 import { dress, env, detailedStreets } from "../core/env";
+import { reducedMotion } from "../core/camera/boom";
 import { params } from "../core/config";
 import { readPack } from "../core/pack";
 import { asset } from "../core/asset";
+import type { createPatrol } from "./patrol";
 import type { Game } from "../core/types";
 import { specOf, type Spec } from "./catalog";
 import { fitPlates, finishShader, PLATE, plates, seat, SURFACES, LAMPS } from "../v2/vehicles/cdmx_traffic_variants";
@@ -52,6 +54,7 @@ export interface Fleet {
   night(): number;
   /** A scripted driver moves after traffic, before contacts and rendering. */
   pilot?: (dt: number) => void;
+  patrol?: ReturnType<typeof createPatrol>;
   /** Camera cuts can hide an occluder without stopping traffic or deleting contacts. */
   omitFromShot?: (car: Car) => boolean;
   rearView?: ReturnType<typeof createRearView>;
@@ -184,15 +187,21 @@ export async function createFleet(g: Game): Promise<Fleet> {
     load.loadAsync(asset(mobile ? "vehicles/orm_half.webp" : "vehicles/orm.webp")),
   ]);
   for (const t of [color, normal, orm]) { t.flipY = false; t.anisotropy = high ? 8 : 4; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.colorSpace = t === color ? SRGBColorSpace : NoColorSpace; }
-  const cap = g.quality.tier === "high" ? 224 : g.quality.tier === "medium" ? 160 : 96, rows = Math.ceil(cap / 32), data = new Float32Array(224 * rows * 4);
+  // Keep both LOD banks aligned to whole 32-car texture rows. Leave
+  // headroom for trailers, garage cars, races and the player's vehicle.
+  const rows = g.quality.tier === "high" ? 9 : g.quality.tier === "medium" ? 6 : 4;
+  const cap = rows * 32, data = new Float32Array(224 * rows * 4);
   const carTexture = new DataTexture(data, 224, rows, RGBAFormat, FloatType); carTexture.minFilter = carTexture.magFilter = NearestFilter; carTexture.needsUpdate = true; const uCar = { value: carTexture as Texture };
 
   const plateMap = plates(mobile);
+  // Share one continuous phase across the lenses, glow and road reflections.
+  const emergencyPulse = { value: 0 };
   const rearView = high && !mobile ? createRearView(g) : undefined;
   const o = { map: color, normalMap: normal, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1, normalScale: new Vector2(0.85, 0.85) };
   const material = dress(high ? new MeshPhysicalMaterial({ ...o, clearcoat: 1, clearcoatRoughness: 0.06 }) : new MeshStandardMaterial(o), "vehicle" + (high ? "+" : "") + (mobile ? "-m" : ""), (s) => {
     animate(s, uCar); s.uniforms.uPlates = { value: plateMap };
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + SURFACES)
+    s.uniforms.uEmergencyPulse = emergencyPulse;
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uEmergencyPulse;\n" + SURFACES)
       .replace("#include <map_fragment>", `
         // Complementary screen-door coverage for the two adjacent meshes.
         if (vLamp.x != 0.) {
@@ -306,7 +315,8 @@ export async function createFleet(g: Game): Promise<Fleet> {
         if (lampMask > .01 && vStyle < 3.) {
           vec3 lampC = tx;
           if (vLocal.y > 1.45 && vStyle < .5 && abs(vLocal.z) < .8) { // Roof: taxi sign or light bar.
-            float blue = step(lampC.r, lampC.b), t = fract(uTime * 1.9 + blue * .5), pulse = step(t, .5) * step(.35, fract(t * 6.)); // Double flash each side.
+            float blue = step(lampC.r, lampC.b);
+            float pulse = .5 + (1. - 2. * blue) * uEmergencyPulse;
             float bar = step(.5, abs(lampC.r - lampC.b) / max(max(lampC.r, lampC.b), .01));
             totalEmissiveRadiance += lampMask * mix(vec3(1., .8, .5) * vLamp.y * 1.5 * lampC, lampC * lampC * vLamp.w * pulse * 16., bar);
           } else if (vLocal.z > 0.) totalEmissiveRadiance += lampMask * vec3(1., .9, .74) * (lampC + .15) * vLamp.y * 7.;
@@ -377,6 +387,7 @@ export async function createFleet(g: Game): Promise<Fleet> {
       const bike = g.deliveryBike?.();
       const personal = bike && g.personalMoto?.() ? bike : undefined;
       const cam = g.camera.position, dark = night(), t = env.uTime.value;
+      emergencyPulse.value = reducedMotion() ? 0 : .42 * Math.sin(t * 7.5);
       const ease = 1 - Math.exp(-8 * dt);
       let moved = false;
       for (const car of cars) {
@@ -513,7 +524,8 @@ export async function createFleet(g: Game): Promise<Fleet> {
         }
         if (k.sign && L > 0.05 && d < 160) place(QUAD.HALO, k.sign[0], k.sign[1], k.sign[2], 0.9, 0.9, 0.5 * L, 0.42 * L, 0.26 * L, 0);
         if (car.flash > 0.02 && k.bar && d < 320) for (let q = 0; q < 2; q++) {
-          const p = (t * 1.9 + q * 0.5) % 1, on2 = p < 0.5 && (p * 6) % 1 > 0.35 ? 1 : 0.06, e = car.flash * on2 * (0.45 + 0.55 * dark), r = q ? 0.1 : 1.6, b = q ? 2 : 0.08, side = q ? -0.42 : 0.42;
+          const intensity = .5 + (q ? -1 : 1) * emergencyPulse.value;
+          const e = car.flash * intensity * (.45 + .55 * dark), r = q ? .1 : 1.6, b = q ? 2 : .08, side = q ? -.42 : .42;
           place(QUAD.HALO, side, 1.62, -0.17, 2.6 * big, 2.6 * big, r * e, 0.12 * e, b * e, 0);
           if (d < 140) { const w = e * (0.08 + 0.3 * dark); place(QUAD.POOL, side * 9, 0.04, 0, 17, 21, r * w, 0.04 * w, b * w, 0); }
         }

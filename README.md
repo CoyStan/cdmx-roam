@@ -6,13 +6,14 @@
 
 *Reforma al atardecer. [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [Créditos](CREDITS.md)*
 
-Llegaste ayer a la Ciudad de México. El lunes tienes tu primera sesión de fotos. Hoy te prestaron una moto, traes unos chilaquiles y la clienta se acaba de ir en un Vocho naranja.
+Dale a **Jugar** y sal a la calle en la Roma Norte. Presiona **E** o toca **Subir** para manejar el deportivo. Sigue a un pesero por la avenida o busca los tres Vochos de colores que se juntan en Nieves La Curva. A ver qué pasa si tocas el claxon.
 
-En **Primer turno** te toca alcanzarla. En **Paseo libre** puedes dejar la moto, meterte a Chapultepec o agarrar un taxi rosa. Si pasas por Nieves La Curva, toca el claxon junto a los tres Vochos de colores.
+Si le quitas el coche a alguien o chocas fuerte con dos vehículos en pocos segundos, puede que te siga una patrulla. Mantén **X** o deja el dedo sobre el ojo de la cámara para mirar atrás. Piérdela entre las calles o detente tres segundos para salir con una advertencia.
 
-## Segunda vuelta · V4.1
+## Por dónde empezar
 
-Presiona **J** en paseo libre para correr contra Luz en la Roma. En Córdoba, ella dobla a la derecha. Sigue por la avenida y ve quién llega primero. Con **R** puedes pedir la revancha y probar el otro camino. En el celular, toca **¿Te sabes un atajo?**.
+- Elige **Primer turno** en el menú de pausa para aceptar el reparto. Te prestaron una moto, traes unos chilaquiles y tu clienta se acaba de ir en un Vocho naranja. El GPS te marca las vueltas. Tú aceleras, frenas y manejas. Para ir directo al pedido, abre el juego con `?turno=1`.
+- **¿Te sabes un atajo?** Presiona **J** o elige **Corre contra Luz en Roma** en el menú de pausa. En Córdoba, ella dobla a la derecha. Sigue por la avenida y ve quién llega primero. Con **R** puedes pedir la revancha y probar el otro camino.
 
 El juego está en español e inglés y guarda la partida en tu navegador. La ciudad cubre 86.34 km² entre Polanco, el Centro y Ciudad Universitaria. El Pasaporte tiene 250 lugares por descubrir.
 

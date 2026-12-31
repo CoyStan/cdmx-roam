@@ -5,7 +5,7 @@ import { Clips } from "./people";
 const crowds = new WeakMap<Game, Promise<Crowd>>();
 
 export function walkerCount(g: Game) {
-  return Math.min(g.quality.mobile ? 40 : 128, g.quality.pedestrians);
+  return g.quality.pedestrians;
 }
 
 // Story actors follow the roaming walkers and desktop stalls. Lola and

@@ -168,14 +168,14 @@ test("The opening wave and photographed plume keep their timing through a reload
   const { stand, step, role, blend, geo, idle, b, close } = await open();
   step(.48);
   assert.deepEqual(b.array, idle);
-  g.bikeGuide = {};
+  g.missionDrive = {kind:"turno"};
   g.emit("jump", .6);
   step(.6);
   assert(role("wave") && blend() === 1);
   assert.deepEqual(b.array, idle);
   step(2);
   assert.equal(blend(), 0);
-  delete g.bikeGuide;
+  delete g.missionDrive;
   g.emit("jump", .6);
   step(.6);
   assert(role("laugh") && blend() > .99);

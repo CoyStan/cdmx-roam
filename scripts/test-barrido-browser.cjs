@@ -63,10 +63,10 @@ function inspect(tag) {
   }
   const data=run?.dataset,frame=g.scene.getObjectByName("La de Siempre · Para Vera");
   return {tag,at:performance.now(),skin:ui.className,stage:data?.stage,lens:data?.lens,beat:Number(data?.beat),
-    grade:data?.grade,guide:data?.guide,text:run?.innerText,note:sheet?.innerText,mode:g.mode,vehicle:g.vehicle,
+    grade:data?.grade,text:run?.innerText,note:sheet?.innerText,mode:g.mode,vehicle:g.vehicle,
     position:g.focus.toArray(),speed:g.speed,heading:g.heading,lang:g.lang,time:g.time,paused:g.paused,
     camera:cam.position.toArray(),yaw:Math.atan2(aim.x,aim.z),fov:cam.fov,portrait:g.portraitSpace,
-    guideSpeed:g.bikeGuide?.speed,route:nav?.snapshot.route?.distanceM,destination:nav?.snapshot.destination?.id,
+    driving:g.missionDrive?.kind,route:nav?.snapshot.route?.distanceM,destination:nav?.snapshot.destination?.id,
     contact:ui.querySelector(".badge.pt-routing .pt-contact span")?.textContent,
     frame:frame&&[frame.material.map.image.width,frame.material.map.image.height],
     mount:frame?.getWorldPosition(g.focus.clone()).project(cam).toArray(),
@@ -161,7 +161,7 @@ async function run(browser,url,name,out,seed) {
     lock=await p.evaluateHandle(()=>window.__town.g.lock);
     await p.locator(".title .start").waitFor();
     await wait(450);
-    if(touch)await tap(".title .start");else await p.keyboard.press("Enter");
+    await tap(replay ? ".title .start" : ".title .alt-play");
   }
   async function handoff() {
     const action=async id=>{
@@ -172,12 +172,7 @@ async function run(browser,url,name,out,seed) {
     await enterCity();
     await p.locator(".pt[data-stage]").waitFor({timeout:30000});
     await wait(540);
-    try {
-      await hold("w");
-      await p.locator(".pt[data-hint=brake],.pt[data-hint=deliver]").waitFor({timeout:29000});
-      await hold("s");
-      await p.locator(".pt[data-hint=deliver]").waitFor({timeout:10000});
-    } finally {await hold();}
+    await require("./turno-pilot.cjs").deliver(p,touch,async()=>{},false);
     await action("deliver");
     await p.locator(".pt[data-stage=paid]").waitFor();
     await action("frame");await wait(520);await action("snap");
@@ -219,7 +214,7 @@ async function run(browser,url,name,out,seed) {
     const first=await stage("ride");
     assert.equal(first.mode,"drive");assert.equal(first.vehicle,"moto");
     assert(gap(first.position,START)<12&&Math.abs(gap(first.position)-761)<16,"Wrong departure lane");
-    assert.equal(first.guide,"on");
+    assert.equal(first.driving,"barrido");
     if(first.destination)assert.equal(first.destination,"story-foto-barrido-park");
     assert(await p.locator(".pt[data-stage]").isHidden(),"First shift still owns the screen");
     const initial=await location();
@@ -245,22 +240,24 @@ async function run(browser,url,name,out,seed) {
     let last=has("reset")?await location():initial,next=.5,stale=0,best=last.d,braking=false;
     travel.push({...last,t:0,replay});
     const signs=[575,330,95];
+    const pilot=full && await require("./road-pilot.cjs").roadPilot(p,touch,[START,PARK]);
     try {
-      await hold("w");
+      if (!full) await hold("w");
       while(true) {
-        await wait(85);
+        if (full && !braking) await pilot.step();
+        await wait(full?24:85);
         const r=await location(),t=(Date.now()-start)/1000;
         assert(r.stage==="ride"&&r.vehicle==="moto","Lost the bike on Álvaro Obregón");
         const step=Math.hypot(last.position[0]-r.position[0],last.position[2]-r.position[2]);
         trip.metres+=step;
         trip.seconds=t;
         trip.peak=Math.max(trip.peak,r.speed);
-        if(t>=next||r.call!==last.call||r.guide!==last.guide) {
+        if(t>=next||r.call!==last.call) {
           travel.push({...r,t});
           next=t+.5;
         }
         if(r.d<best-.8){best=r.d;stale=t;}
-        if(t-stale>24||t>280)throw Error("Guided ride stalled: "+JSON.stringify(r));
+        if(t-stale>24||t>280)throw Error("Ride stalled: "+JSON.stringify(r));
         if(full&&step>35)throw Error("Unexpected shortcut in full ride: "+step.toFixed(1)+" m");
         last=r;
         if(!full&&trip.metres>7) {
@@ -270,9 +267,11 @@ async function run(browser,url,name,out,seed) {
         }
         if(r.d<17.7&&r.speed<1.25)break;
         if(!braking&&r.d<Math.max(11,r.speed*r.speed/20+6)) {
-          await hold("s");braking=true;
+          if (full) await pilot.brake(); else await hold("s");
+          braking=true;
         } else if(braking&&r.speed<1.05) {
-          await hold("w");braking=false;
+          if (!full) await hold("w");
+          braking=false;
         }
         if(full&&signs.length&&r.d<signs[0]) {
           const marker=signs.shift();
@@ -280,7 +279,7 @@ async function run(browser,url,name,out,seed) {
           await shot("ride-"+marker);
         }
       }
-    } finally {await hold();}
+    } finally {if (pilot) await pilot.close(); await hold();}
     if(full)assert(trip.metres>=735&&trip.metres<850&&trip.peak>7,"Unexpected distance "+trip.metres);
     await p.locator(br()+":enabled").waitFor({timeout:24000});
     await p.waitForFunction(()=>window.__town.g.chunks.list.has("0,2"),null,{timeout:30000});
@@ -315,7 +314,7 @@ async function run(browser,url,name,out,seed) {
     const state=await p.evaluate(()=>{
       const {g,info,nav}=window.__town,run=document.querySelector(".br-run");
       return {stage:run?.dataset.stage,vehicle:g.vehicle,position:g.focus.toArray(),heading:g.heading,
-        speed:g.speed,fps:info.fps,guide:run?.dataset.guide,limit:g.bikeGuide?.speed,steer:g.bikeGuide?.steer,
+        speed:g.speed,fps:info.fps,steer:g.input.x,
         hint:run?.querySelector(".br-heading span")?.textContent,call:run?.querySelector(".br-call")?.textContent,
         remaining:nav?.snapshot.remainingM,brake:g.input.brake,gas:Math.max(g.input.y,g.input.gas),
         memory:Math.round(performance.memory?.usedJSHeapSize/1e6)};
@@ -473,7 +472,7 @@ async function run(browser,url,name,out,seed) {
   async function street(tag) {
     await p.waitForFunction(lock=>{
       const g=window.__town.g;
-      return g.lock===lock&&!g.paused&&!g.photo&&!g.handoff&&!g.portraitSpace&&!g.audienceSpace&&!g.bikeGuide&&
+      return g.lock===lock&&!g.paused&&!g.photo&&!g.handoff&&!g.portraitSpace&&!g.audienceSpace&&!g.missionDrive&&
         !g.input.gas&&!g.input.brake&&!g.input.x&&!g.input.y&&!g.input.lookX&&!g.input.lookY&&
         !document.querySelector(".br-run,.br-on,.br-options,.turno-on,.turno-end,.pt[data-stage]")&&
         !g.collider.dynamic.some(c=>c.owner?.tag==="turno-luz")&&g.canRecover?.();

@@ -98,7 +98,7 @@ export function createGarage(g: Game, a: Actions, root: HTMLElement) {
 }
 
 const KEYS: [string, string, string][] = [
-  ["W A S D", "Caminar o manejar", "Walk or drive"], ["Mouse", "Mirar (clic para fijar)", "Look (click to lock)"], ["Shift", "Correr", "Run"], ["X", "Caminar despacio", "Walk slowly"], ["Espacio", "Saltar / freno de mano", "Jump / handbrake"],
+  ["W A S D", "Caminar o manejar", "Walk or drive"], ["Mouse", "Mirar (clic para fijar)", "Look (click to lock)"], ["Shift", "Correr", "Run"], ["X", "Paso lento / mirar atrás al manejar", "Walk slowly / look back while driving"], ["Espacio", "Saltar / freno de mano", "Jump / handbrake"],
   ["E", "Subir o bajar", "Get in or out"], ["V", "Cámara 1ra / 3ra persona", "1st / 3rd person camera"], ["Shift+G", "Atlas de la ciudad", "City atlas"], ["C / Tab", "Garaje", "Garage"],
   ["J", "Carrera con Luz", "Race Luz"], ["F2", "Ocultar interfaz en paseo libre", "Toggle free roam HUD"],
   ["H", "Claxon", "Horn"], ["F", "Sirena", "Siren"], ["R", "Radio", "Radio"], ["G", "Clima", "Weather"],
@@ -109,6 +109,7 @@ const TOUCH: [string, string, string, string][] = [
   ["Lado der.", "Right side", "Arrastra para mirar", "Drag to look"],
   ["A pie", "On foot", "Desliza de Correr a Saltar", "Slide from Run to Jump"],
   ["Auto", "Car", "Acércate y toca Subir", "Walk up and tap Get in"],
+  ["Cámara", "Camera", "Al manejar, mantén el ojo para mirar atrás", "While driving, hold the eye to look back"],
   ["Mapa", "Map", "Toca el radar para abrir el atlas", "Tap the radar to open the atlas"],
 ];
 const RACE_KEYS: typeof KEYS = [
@@ -118,7 +119,7 @@ const RACE_KEYS: typeof KEYS = [
   ["Z", "Volver a la ruta si te sales o te atoras", "Back on track if lost or stuck"],
   ["R", "Reiniciar la carrera", "Restart race"], ["Q", "Salir de la carrera", "Leave race"],
   ["B", "Al ganar, marcar la ruta a Luz", "After a win, plot a route to Luz"],
-  ["V", "Cambiar de cámara", "Change camera"], ["M", "Sonido", "Sound"], ["Esc", "Pausa", "Pause"],
+  ["X", "Mirar atrás", "Look back"], ["V", "Cambiar de cámara", "Change camera"], ["M", "Sonido", "Sound"], ["Esc", "Pausa", "Pause"],
 ];
 const RACE_TOUCH: typeof TOUCH = [
   ["Gas", "Gas", "Mantén para acelerar", "Hold to accelerate"],

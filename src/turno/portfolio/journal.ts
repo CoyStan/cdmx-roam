@@ -66,9 +66,9 @@ const imprint = {
   home: stamp('<path d="m3 13 11-10 11 10M6 11v13h16V11M11 24v-9h6v9M20 7V4"/>'),
 };
 
-type Action = "near" | "route" | "close" | "leave" | "ride" | "summon" | "guide" | "monday" | "azul" | "visita" | "finish" | "upstairs" | "pie" | "aguas" | "cine" | "mono" | "cafe";
+type Action = "near" | "route" | "close" | "leave" | "ride" | "summon" | "monday" | "azul" | "visita" | "finish" | "upstairs" | "pie" | "aguas" | "cine" | "mono" | "cafe";
 export function createJournal(g: Game, panel: HTMLElement,
-  current: () => { id: JobId; framing: boolean; ride?: RideId; guided?: boolean; delivered?: boolean } | undefined,
+  current: () => { id: JobId; framing: boolean; ride?: RideId } | undefined,
   act: (action: Action, id: JobId) => void, changed: () => void, completed:()=>ReadonlySet<string>) {
   let ticket = 0;
   function draw(request?: JobId,atDoor=false) {
@@ -147,10 +147,6 @@ export function createJournal(g: Game, panel: HTMLElement,
     }
     if (work) {
       choice("fr-primary first",text("Continuar","Resume"),"close");
-      if (work.ride && !work.delivered) {
-        choice("fr-plain",work.guided ? text("Dirección asistida · Sí","Steering assist · On") :
-          text("Dirección asistida · No","Steering assist · Off"),"guide");
-      }
       if (!work.ride && !work.framing) choice("fr-plain",text("Ir ahora","Go now"),"near",ICON.pin);
       choice("fr-leave",work.ride ? text("Volver al paseo libre","Return to free roam") :
         text("Dejar el encargo","Leave assignment"),"leave");

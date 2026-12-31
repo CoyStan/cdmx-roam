@@ -5,7 +5,6 @@ import { sprint } from "../../v2/missions/rides";
 import { holdShop } from "../cafe/street";
 import { createGuidance } from "../guidance";
 import type { PortfolioHost } from "../portfolio/bridge";
-import { createRoadGuide } from "../portfolio/guide";
 import { sellSweep, walletTemporary } from "../portfolio/wallet";
 import { createShiftSound } from "../sound";
 import { createSweepHud, type Frame, type Action } from "./hud";
@@ -17,11 +16,10 @@ const start: Place = {...START, id:"story-foto-barrido",es:"El barrido",en:"The 
 const goal = {...PARK,id:"story-foto-barrido-park",name:"La de Siempre"};
 
 export function createSweep(g:Game,nav:Navigator,host:PortfolioHost,open:()=>void,end:(book?:boolean)=>void) {
-  const route=nav.snapshot.destination, guide=g.bikeGuide, before=g.lock;
-  const marks=createGuidance(g), road=createRoadGuide(g.graph), sound=createShiftSound(g,true);
-  const view:Frame={stage:"ride",loading:true,near:false,slow:true,guided:true,distance:761,alert:"",stuck:false,
+  const route=nav.snapshot.destination, previous=g.missionDrive, before=g.lock;
+  const marks=createGuidance(g), sound=createShiftSound(g,true);
+  const view:Frame={stage:"ride",loading:true,near:false,slow:true,distance:761,alert:"",stuck:false,
     beat:0,grade:"miss",mode:"free",locked:false,target:false,shooting:false,added:0,temporary:false};
-  try { view.guided=localStorage.getItem("cdmx-turno-steering")!=="0"; } catch { /* temporary ride */ }
   const hud=createSweepHud(g,act), canvas=g.renderer.domElement;
   let disposed=false, dismounting=false, left=false, age=0, started=false;
   let stalled=0, alertTime=0, pointer=-1, oldX=0, waiting=0;
@@ -79,6 +77,7 @@ export function createSweep(g:Game,nav:Navigator,host:PortfolioHost,open:()=>voi
     if (disposed || !view.loading) return;
     host.clear(); host.cancelGlide();
     if (!g.mountMoto?.(START)) return fail();
+    g.missionDrive={kind:"barrido"};
     nav.update(g.focus.x,g.focus.z,g.heading,0);
     nav.setDestination(goal);
     view.loading=false;
@@ -121,7 +120,7 @@ export function createSweep(g:Game,nav:Navigator,host:PortfolioHost,open:()=>voi
     g.releasePointer?.();
     host.cancelGlide();
     nav.clearRoute();marks.hide();
-    g.bikeGuide=undefined;
+    g.missionDrive=undefined;
     shop=holdShop(g,host.prepareProp);
     lens=createLens(g);
     prepare();
@@ -174,14 +173,9 @@ export function createSweep(g:Game,nav:Navigator,host:PortfolioHost,open:()=>voi
       nav.setDestination({...sprint.start,id:"story-"+sprint.id,name:"Luz · Zócalo"});
       return;
     }
-    if (key==="assist" && !view.loading) {
-      if (stage==="ride") {
-        view.guided=!view.guided;
-        if (!view.guided) g.bikeGuide=undefined;
-      } else if (stage==="ready" || stage==="live") {
-        lens?.toggle();
-        view.mode=lens?.mode() ?? "free";
-      }
+    if (key==="assist" && !view.loading && (stage==="ready" || stage==="live")) {
+      lens?.toggle();
+      view.mode=lens?.mode() ?? "free";
     }
     if (stage==="ride" && key==="reset") reset();
     if (stage==="review" && key==="again") prepare();
@@ -200,7 +194,6 @@ export function createSweep(g:Game,nav:Navigator,host:PortfolioHost,open:()=>voi
     }
     if (!disposed) hud.render(view);
   }
-  const stop={speed:0,steer:0,corner:false};
   function ride(dt:number) {
     if (view.loading) {
       if ((waiting+=dt)>18) fail();
@@ -217,13 +210,8 @@ export function createSweep(g:Game,nav:Navigator,host:PortfolioHost,open:()=>voi
     if (!view.near && gps.destination?.id!==goal.id) nav.setDestination(goal);
     view.distance=gps.status==="active" && gps.route ? Math.max(d,gps.route.distanceM-gps.progressM) : d;
     marks.update(gps.progressM,gps.nextTurn?.distanceM ?? Infinity,!!gps.route && !view.near,PARK,gps.route??undefined);
-    const assisted=view.guided && road.update(gps,g.focus.x,g.focus.z,g.heading,g.speed,g.input.x,host.fleet?.cars);
-    // Let the player keep a hand on the gas all the way to the mark.
-    // Once GPS arrives it can drop the route before the bike stops.
-    g.bikeGuide=assisted || (view.guided && view.near ? stop : undefined);
-    if (g.bikeGuide) g.bikeGuide.speed=Math.min(g.bikeGuide.speed,Math.sqrt(8*Math.max(0,d-8)));
-    stalled=age>.3 && speed<1.4 && !view.near ? stalled+dt : 0;
-    view.stuck=stalled> (assisted && !assisted.speed ? 8 : 3.2);
+    stalled=age>.3 && speed<1.4 && !view.near && (g.input.gas>.05 || g.input.y>.05) ? stalled+dt : 0;
+    view.stuck=stalled>3.2;
   }
   function update(dt:number) {
     if (disposed || g.paused) return;
@@ -294,7 +282,7 @@ export function createSweep(g:Game,nav:Navigator,host:PortfolioHost,open:()=>voi
       lens?.dispose();shop?.dispose();
       hud.dispose();marks.dispose();sound.dispose();
       host.clear();host.cancelGlide();
-      g.bikeGuide=guide;
+      g.missionDrive=previous;
       if (route) nav.setDestination(route);else nav.clearRoute();
     },
   };

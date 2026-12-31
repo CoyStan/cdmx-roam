@@ -20,7 +20,7 @@ function offline() {
       return { shortCircuit:true, url:url.href };
     },
     load(url,context,next) {
-      if (!url.startsWith(src.href) && !url.endsWith("/scripts/region.json")) return next(url,context);
+      if (!url.startsWith(src.href) && !url.endsWith("/scripts/route-driver.ts") && !url.endsWith("/scripts/region.json")) return next(url,context);
       if (url.endsWith("/core/asset.ts")) return moduleText("export const asset = path => path");
       // Observe the same near, slow and stuck indications that the HUD receives.
       if (url.endsWith("/visita/cab-hud.ts")) return moduleText(`
@@ -109,7 +109,7 @@ export async function taxiWorld(id,seed) {
       graph, collider, chunks:{list,onAdd:[],onRemove:[]}, scene:new Scene(),
       focus:new Vector3(pickup.x,0,pickup.z), heading:pickup.heading, mode:"walk", speed:0, time:"dia", lang:"en",
       input:{gas:0,brake:0,x:0,y:0,zoom:0,lookX:0,lookY:0}, camera:new PerspectiveCamera(60,16/9),
-      quality:{tier:"medium",mobile:false,traffic:50,pedestrians:64},
+      quality:{tier:"medium",mobile:false,traffic:84,pedestrians:108},
       on() {}, emit(key) { if (key==="crash") crashes.push(Math.round(nav.snapshot.remainingM)); },
     };
     const fleet = await createFleet(g);
@@ -123,13 +123,42 @@ export async function taxiWorld(id,seed) {
       ? ribbon(ctx,nav,open,()=>ctx.begin("knot"),slot)
       : createCab(ctx,id,nav,open);
     const reservation = () => trafficReservations.get(fleet);
+    const {createTestDriver}=await import("./route-driver.ts");
+    const driver=createTestDriver(graph,"taxi");
+    let held = 0;
+    // A stopped cross-traffic queue may be yielding to us already. Look
+    // down the actual lane and creep through if our whole car fits. Still
+    // drive exclusively through the ordinary input axes.
+    function canAdvance() {
+      const hx=Math.sin(g.heading), hz=Math.cos(g.heading);
+      for (const c of fleet.cars) {
+        if (c.state==="player" || c.stored) continue;
+        const dx=c.x-g.focus.x, dz=c.z-g.focus.z, s=dx*hx+dz*hz;
+        if (s < -1 || s > 13 || Math.abs(dx*hz-dz*hx)>9) continue;
+        if (s>0 && c.speed>.6 && Math.abs(Math.cos(c.heading-g.heading))<.8) return false;
+        for (let d=1.5;d<4.6;d+=.5) if (c.reach(g.focus.x+d*hx,g.focus.z+d*hz)<1.25) return false;
+      }
+      return true;
+    }
     function tick(dt) {
       env.uTime.value += dt;
+      const i=g.input, gas=i.gas, brake=i.brake;
+      const command=!ctx.ride?.near && driver.update(nav.snapshot,g.focus.x,g.focus.z,g.heading,g.speed,0,fleet.cars);
+      if (command) {
+        held = gas && g.speed<1.2 ? held+dt : 0;
+        const target = held > 2.5 && command.speed<1.5 && canAdvance() ? 2.4 : command.speed;
+        const excess=g.speed-target;
+        i.x=command.steer;
+        i.gas=target<=.01 ? 0 : gas*Math.max(0,Math.min(1,.1-excess*.55));
+        if (excess>.3) i.brake=Math.max(brake,Math.min(.86,excess*.28));
+      }
       driving.update(dt);
+      i.x=0;
       g.camera.updateMatrixWorld();
       traffic.update(dt);
       nav.update(g.focus.x,g.focus.z,g.heading,dt);
       cab.update(dt);
+      i.gas=gas; i.brake=brake;
     }
     return {g,nav,goal,ctx,mono,ribbon,cycle:CYCLE,crashes,fleet,cab,reservation,tick,dispose() {
       try { cab.dispose(); nav.dispose(); } finally { restore(); }

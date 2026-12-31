@@ -25,7 +25,6 @@ export function createCab(ctx:Desk,id:PrintId,nav:Navigator,open:()=>void):Scene
     ready:line("Acelera. Hoy vamos sin prisa.","Accelerate. No rush today."),
     arrived:line("Llegamos. ¿Me presentas?","Here we are. Introduce me?"),
     restart:line("Frena tantito, se me fue la bolsa.","Stop a second. My bag fell over."),
-    assistKey:"cdmx-visita-guia",
     reserve() {
       const release=id==="vera" && fleet ? reserveTaxiParking(fleet,[
         {x:724,z:722,radius:11},{x:852,z:1178,radius:17},

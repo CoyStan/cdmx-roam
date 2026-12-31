@@ -12,7 +12,6 @@ import type { PortfolioHost } from "./bridge";
 import { line, type Line } from "./copy";
 import { errands, onTheWay, taxi } from "./deliveries";
 import { createEnvelope } from "./envelope";
-import { createRoadGuide } from "./guide";
 import { locations } from "./locations";
 import { createParcelHud, type ParcelAction, type RideView } from "./parcel-hud";
 import { createPerformer } from "./performer";
@@ -29,7 +28,6 @@ const starts = {
   film: { x:2772.09,z:-804.98,heading:1.414 },
 };
 const pickup = { ...locations.lola, x:-39, z:31 };
-const assistKey = "cdmx-fotoroma-steering";
 // Allow a careful rider time to pull in, collect the extra negative and
 // wait behind slow traffic on the four-kilometre trip back to Orizaba.
 const nextBatch = 360;
@@ -42,13 +40,12 @@ export function createCourier(g: Game, nav: Navigator, host: PortfolioHost, id: 
   const job = errands[film ? "negative" : "atole"];
   const source = locations[film ? "tere" : "vera"], start = starts[ride];
   const goal = film ? locations.studio : pickup, mark = film ? entrance : lola;
-  const old = nav.snapshot.destination, before = g.lock, previous = g.bikeGuide;
-  const road = createRoadGuide(g.graph), paint = createGuidance(g), sound = createShiftSound(g,true);
+  const old = nav.snapshot.destination, before = g.lock, previous = g.missionDrive;
+  const paint = createGuidance(g), sound = createShiftSound(g,true);
   const cup = film ? undefined : createAtole(g), letter = film ? createEnvelope(g) : undefined;
   const hud = createParcelHud(g,nav,ride,(cup ?? letter!).element,act);
-  const view: RideView = { loading:true, underway:false, near:false, slow:true, stuck:false, guided:false,
+  const view: RideView = { loading:true, underway:false, near:false, slow:true, stuck:false,
     clock:nextBatch, distance:Infinity, seen:false, collected:false, from:job.sender };
-  try { view.guided = localStorage.getItem(assistKey) === "1"; } catch { /* local preference */ }
   let cab: Car | undefined, actor: ReturnType<typeof createPerformer> | undefined;
   let petal: ReturnType<typeof createPetalo> | undefined;
   let elapsed = 0, waiting = 0, noteTime = 0, still = 0, age = 0, stall = 0, cooldown = 0;
@@ -79,6 +76,7 @@ export function createCourier(g: Game, nav: Navigator, host: PortfolioHost, id: 
     if (disposed || !view.loading) return;
     host.clear(); host.cancelGlide();
     if (!g.mountMoto?.(start)) return fail();
+    g.missionDrive = { kind: "parcel" };
     view.loading = false;
     nav.update(g.focus.x,g.focus.z,g.heading,0);
     route();
@@ -91,12 +89,6 @@ export function createCourier(g: Game, nav: Navigator, host: PortfolioHost, id: 
     if (dist(source) <= 20) depart();
     else g.emit("teleport",source);
   }
-  function toggleGuide() {
-    view.guided = !view.guided;
-    try { localStorage.setItem(assistKey,view.guided ? "1" : "0"); } catch { /* keep for this trip */ }
-    if (!view.guided) g.bikeGuide = undefined;
-    hud.render(view);
-  }
   function finish() {
     if (!view.near || !view.slow || !view.underway || view.result || dist(goal) > 18 || Math.abs(g.speed) > 1.45) return;
     const perfect = film ? view.collected && view.clock > 0 : !!cup?.intact();
@@ -105,7 +97,7 @@ export function createCourier(g: Game, nav: Navigator, host: PortfolioHost, id: 
     view.added = receipt.added;
     view.temporary = walletTemporary();
     view.result = perfect ? job.perfect : view.collected ? taxi.late : job.rough;
-    g.bikeGuide = undefined;
+    g.missionDrive = undefined;
     host.clear(); g.releasePointer?.();
     sound.message(); paint.hide(); nav.clearRoute();
     hud.render(view);
@@ -118,7 +110,6 @@ export function createCourier(g: Game, nav: Navigator, host: PortfolioHost, id: 
     const spot = lanePose(g,g.focus.x,g.focus.z,36,heading,host.fleet?.kinds.moto?.discs);
     if (spot && g.mountMoto?.(spot)) {
       host.clear(); stall = 0; cooldown = 2;
-      g.bikeGuide = undefined;
       view.stuck = false;
       // Ignore the velocity discontinuity without refilling the cup.
       cup?.update(.26);
@@ -132,8 +123,7 @@ export function createCourier(g: Game, nav: Navigator, host: PortfolioHost, id: 
     if (key === "options") return open();
     if (view.result) {
       if (key === "next") end(true);
-    } else if (key === "guide") toggleGuide();
-    else if (key === "reset") recover();
+    } else if (key === "reset") recover();
     else if (key === "handoff") finish();
   }
   function cabStop(dt: number) {
@@ -213,8 +203,8 @@ export function createCourier(g: Game, nav: Navigator, host: PortfolioHost, id: 
     view.near = view.distance <= (film ? 17 : 16);
     view.slow = speed < 1.4;
     cooldown = Math.max(0,cooldown-dt);
-    stall = speed < 1.2 && view.underway && !view.near ? stall+dt : 0;
-    view.stuck = stall >= (view.guided && !g.bikeGuide?.speed ? 13 : 3) && !cooldown;
+    stall = speed < 1.2 && view.underway && !view.near && (g.input.gas > .05 || g.input.y > .05) ? stall+dt : 0;
+    view.stuck = stall >= 3 && !cooldown;
     if (film && view.underway) cabStop(dt);
     updateLola();
     if (!first && elapsed > 15 && dist(start) > 210) {
@@ -228,39 +218,35 @@ export function createCourier(g: Game, nav: Navigator, host: PortfolioHost, id: 
     if (!late && !view.clock && !view.note) { late = true; message(onTheWay.scanned); }
     const gps = nav.snapshot;
     if (!view.near && gps.destination?.id !== goal.id) route();
-    g.bikeGuide = view.guided && !view.near ? road.update(gps,g.focus.x,g.focus.z,g.heading,g.speed,g.input.x,host.fleet?.cars) : undefined;
-    if (g.bikeGuide && view.pickup !== undefined) g.bikeGuide.speed = Math.min(g.bikeGuide.speed,
-      Math.max(5.5,Math.sqrt(Math.max(0,view.pickup-8)*7)));
     paint.update(gps.progressM,gps.nextTurn?.distanceM ?? Infinity,!!gps.route && !view.near,
       view.pickup !== undefined ? nico : mark, gps.route ?? undefined);
     hud.render(view);
   }
   hud.render(view);
   return {
-    begin, update, toggleGuide,
+    begin, update,
     arrived(place: Place) { if (place?.id === source.id) depart(); },
     bump(force: number) { if (view.underway && !view.result && !cooldown) cup?.bump(force); },
-    options: () => ({ id, ride, framing:false, guided:view.guided, delivered:!!view.result }),
+    options: () => ({ id, ride, framing:false }),
     key(e: KeyboardEvent) {
       if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing || e.code === "Escape" || e.code === "KeyM" ||
         e.code === "KeyQ" && /^[wasd]$/i.test(e.key) && !view.result) return;
       if (e.code === "Tab") { if (!g.paused) e.stopImmediatePropagation(); return; }
       if (e.code === "Space" && e.target instanceof HTMLButtonElement) return;
-      if (!["KeyB","KeyR","KeyZ","KeyE","KeyQ","KeyP","KeyG","KeyC","KeyT","KeyL","KeyN"].includes(e.code) &&
+      if (!["KeyB","KeyZ","KeyE","KeyQ","KeyP","KeyG","KeyC","KeyT","KeyL","KeyN"].includes(e.code) &&
           !(view.result && ["KeyV","KeyW","KeyS","KeyA","KeyD","Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))) return;
       e.stopImmediatePropagation(); e.preventDefault();
       if (e.repeat || g.paused) return;
       if (e.code === "KeyE") act(view.result ? "next" : "handoff");
       if (e.code === "KeyQ") act("leave");
       if (e.code === "KeyB") act("options");
-      if (e.code === "KeyR") act("guide");
       if (e.code === "KeyZ") act("reset");
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       if (g.lock === lock) g.lock = before;
-      g.bikeGuide = previous;
+      g.missionDrive = previous;
       if (cab) host.fleet?.remove(cab);
       actor?.dispose(); petal?.dispose();
       host.clear(); cup?.dispose(); letter?.dispose(); hud.dispose(); paint.dispose(); sound.dispose();

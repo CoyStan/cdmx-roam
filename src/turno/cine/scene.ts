@@ -37,7 +37,7 @@ export async function prepareScreening(ctx:Desk):Promise<()=>Scene> {
 function screening(ctx:Desk,cast:Awaited<ReturnType<typeof prepareAudience>>,bill:Bill,cleanup:(()=>void)[]):Scene {
   const {g,host,ui,sound,text:t}=ctx;
   const original={firstPerson:g.firstPerson,markRun:g.markRun,selfPortrait:g.selfPortrait,
-    portraitSpace:g.portraitSpace,audienceSpace:g.audienceSpace,bikeGuide:g.bikeGuide};
+    portraitSpace:g.portraitSpace,audienceSpace:g.audienceSpace,missionDrive:g.missionDrive};
   const show=projector(g,bill.style);
   cleanup.push(()=>Object.assign(g,original),show.dispose);
   const view=projectionBooth(g),focus=new Focus(bill.style);
@@ -59,7 +59,7 @@ function screening(ctx:Desk,cast:Awaited<ReturnType<typeof prepareAudience>>,bil
     if (!g.mountMoto?.(motor)) throw Error("Missing scooter");
     g.portraitSpace=undefined;
     g.audienceSpace=space;
-    g.bikeGuide=ride.guide;
+    g.missionDrive={kind:"cinema"};
     host.clear();host.cancelGlide();
     release?.();release=clearRun(host.fleet);
     show.expose(0);
@@ -100,7 +100,7 @@ function screening(ctx:Desk,cast:Awaited<ReturnType<typeof prepareAudience>>,bil
       ui.line(t("Acércate un poco a la banqueta.","Pull in a little closer to the curb."));
       return;
     }
-    g.bikeGuide=undefined;g.firstPerson=false;
+    g.missionDrive=undefined;g.firstPerson=false;
     host.cancelGlide();host.clear();
     cut("walk");
   }
